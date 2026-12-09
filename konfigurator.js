@@ -1,9 +1,9 @@
 'use strict';
 /* Preis-Konfigurator JD Brüder
    ------------------------------------------------------------------
-   Ablauf: Fahrzeug → Paket oder selbst zusammenstellen → Innenraum → Außen → Weitere Leistungen → Angebot → WhatsApp.
+   Ablauf: Fahrzeug → Paket oder selbst zusammenstellen (Aufbereitung: Innen und/oder Außen, Folierung) → Noch etwas dazu? → Angebot → WhatsApp.
 
-   ALLE PREISE STEHEN HIER OBEN (PAKETE, INNEN, AUSSEN, SITZE, SCHMUTZ, RABATT, WEITERE). Brutto inkl. MwSt., immer „ab“.
+   ALLE PREISE STEHEN HIER OBEN (PAKETE, SITZE, SCHMUTZ, RABATT, INNEN, AUSSEN, FOLIE, WEITERE). Brutto inkl. MwSt., immer „ab“.
    p: 440                 = ein Preis für alle Fahrzeuggrößen
    p: [60, 85, 85, 95]    = [Kleinwagen, Kompakt/Mittelklasse, Oberklasse/Sportwagen, SUV/Van/Bus]
    p: null                = „auf Anfrage“ (wird nicht mitgerechnet)
@@ -11,6 +11,7 @@
       'L' = Lexware-Artikel (Export 25.11.2026)
       'A' = so in euren Lexware-Angeboten AG0051–AG0079 berechnet
       'W' = bisherige Website / Firmenprofil
+      'J' = von euch genannt (09.12.2026)
       'V' = Vorschlag, bitte prüfen
    Prüfansicht für die Inhaber: konfigurator.html?preise
 */
@@ -47,10 +48,11 @@ const SCHMUTZ = {
 
 // Polster- und Sitzaufbereitung: Preis je Sitz
 const SITZE = [
-  { id: 'stoff', name: 'Stoffsitze shampoonieren', kurz: 'Stoffsitze', p: 50, q: 'A' },
-  { id: 'teilleder', name: 'Teilledersitze reinigen', kurz: 'Teilledersitze', p: 60, q: 'L' },
-  { id: 'leder', name: 'Ledersitze reinigen und pflegen', kurz: 'Ledersitze', p: 65, q: 'A' },
-  { id: 'alcantara', name: 'Alcantara-Sitze reinigen', kurz: 'Alcantara-Sitze', p: 47.6, q: 'L' },
+  { id: 'stoff', name: 'Stoffsitze shampoonieren', kurz: 'Stoffsitze', p: 50, q: 'J' },
+  { id: 'teilleder', name: 'Teilledersitze reinigen', kurz: 'Teilledersitze', p: 60, q: 'J' },
+  { id: 'leder', name: 'Ledersitze reinigen', kurz: 'Ledersitze', p: 50, q: 'J' },
+  { id: 'lederpflege', name: 'Ledersitze reinigen und pflegen', kurz: 'Ledersitze mit Pflege', p: 55, q: 'J' },
+  { id: 'alcantara', name: 'Alcantara-Sitze reinigen', kurz: 'Alcantara-Sitze', p: 60, q: 'J' },
 ];
 
 // Die drei Pakete. anteil = Reinigungsanteil, auf den der Verschmutzungs-Aufschlag gerechnet wird.
@@ -81,19 +83,25 @@ const PAKETE = [
 ];
 
 const s = {
-  groesse: null, start: null, selbst: new Set(), mehr: new Set(), wahl: {}, zugabe: new Set(),
+  groesse: null, start: null, selbst: new Set(), aufb: '', mehr: new Set(), wahl: {}, zugabe: new Set(),
   schmutz: { innen: 0, aussen: 0 }, sitzArt: '', sitzAnzahl: 5, referenz: false, name: '', auto: '', ort: '', notiz: '',
 };
 const hat = (_, g, id) => !!s.wahl[g]?.has(id);
 const paket = () => PAKETE.find((p) => p.id === s.start);
 const selbst = () => s.start === 'selbst';
-const mitInnen = () => !!paket() || (selbst() && s.selbst.has('innen'));
-const mitAussen = () => !!paket()?.aussen || (selbst() && s.selbst.has('aussen'));
+const aufb = (...arten) => selbst() && s.selbst.has('aufb') && arten.includes(s.aufb);
+const mitInnen = () => !!paket() || aufb('beides', 'innen');
+const mitAussen = () => !!paket()?.aussen || aufb('beides', 'aussen');
+const mitFolie = () => selbst() && s.selbst.has('folie');
+const ppfArt = () => hat(s, 'folie-art', 'fa-ppf');
 const ppfGross = () => hat(s, 'ppf', 'pf') || hat(s, 'ppf', 'pff') || hat(s, 'ppf', 'pk');
 const ppfKomplett = () => hat(s, 'ppf', 'pk');
+const ppfTeil = () => ppfArt() && !ppfKomplett();
+const LEDER = ['teilleder', 'leder', 'lederpflege'];
+const POLITUR_STUFE = { p0: 0, p1: 1, p15: 2, p2: 3, p3: 4 };
 const politurAb = (n) => () => {
-  const st = { p0: 0, p1: 1, p2: 2, p3: 3 }[[...(s.wahl.politur || [])][0]] ?? 0;
-  return st >= n ? '' : n === 1 ? 'nur nach einer Politur' : 'erst ab zweistufiger Politur';
+  const st = POLITUR_STUFE[[...(s.wahl.politur || [])][0]] ?? 0;
+  return st >= n ? '' : n === 1 ? 'nur nach einer Politur' : 'erst ab der 1,5-Step-Politur';
 };
 
 const INNEN = {
@@ -105,16 +113,22 @@ const INNEN = {
     { id: 'innen-paket', typ: 'paket', bereich: 'innen', zeig: () => !!paket() },
     {
       id: 'innen', typ: 'eins', pflicht: true, zeig: selbst, titel: 'Umfang', schmutz: 'innen', items: [
-        { id: 'isaug', name: 'Schnell: saugen und auswischen', info: 'Saugen mit Fußmatten, Kunststoffe feucht abwischen', p: [49, 59, 69, 69], q: 'V' },
-        { id: 'igr', name: 'Gründlich: Innenraumreinigung', info: 'Saugen bis in die Ritzen, Kunststoffe reinigen und pflegen, Scheiben innen', p: [129, 149, 169, 179], q: 'V' },
+        { id: 'isaug', name: 'Schnell: aussaugen und auswischen', info: 'Saugen mit Fußmatten, Kunststoffe feucht abwischen', p: [49, 59, 69, 69], q: 'V' },
+        { id: 'igr', name: 'Gründliche Innenreinigung', info: 'Saugen bis in die Ritzen, Kunststoffe reinigen und pflegen, Scheiben innen', p: [129, 149, 169, 179], q: 'V' },
         { id: 'inur', name: 'Nur Polster und Sitze', p: 0, q: '' },
       ],
     },
-    { id: 'sitze', typ: 'sitze', titel: 'Polster- und Sitzaufbereitung' },
+    {
+      id: 'sitze', typ: 'sitze', titel: 'Polster- und Sitzaufbereitung',
+      text: 'Bei Ledersitzen reinigen wir das Lenkrad kostenlos mit. Ab zwei Ledersitzen reinigen wir auch die Türverkleidungen mit Lederreiniger in der Tiefe, wenn sie mit Leder bezogen sind.',
+    },
     { id: 'schmutz-innen', typ: 'schmutz', bereich: 'innen', titel: 'Wie verschmutzt ist der Innenraum?', text: 'Teppich, Sitze und Kunststoffe zusammen betrachtet. Unsicher? Wir sehen es auf Ihren Fotos.' },
     {
-      id: 'innen-plus', typ: 'mehr', titel: 'Dazu', items: [
-        { id: 'hunde', name: 'Tierhaare entfernen', p: 75, q: 'L' },
+      id: 'innen-plus', typ: 'mehr', titel: 'Dazu buchen', items: [
+        {
+          id: 'ozon', name: 'Ozonbehandlung gegen Gerüche', info: 'Neutralisiert Gerüche, z. B. von Rauch oder Tieren. Damit das Auto danach wirklich geruchsneutral ist, muss es vorher komplett und gründlich gereinigt sein.', p: 100, q: 'J',
+          braucht: () => (paket() || hat(s, 'innen', 'igr') ? '' : 'nur mit gründlicher Innenreinigung'),
+        },
       ],
     },
   ],
@@ -123,42 +137,118 @@ const INNEN = {
 const AUSSEN = {
   id: 'aussen', name: 'Außen', icon: 'waesche',
   titel: 'Außen',
-  text: 'Nur waschen oder mit Politur für mehr Glanz. Je mehr Polierstufen, desto mehr Kratzer und Schleier verschwinden.',
+  text: 'Nur waschen oder mit Politur für mehr Glanz. Je mehr Polierstufen, desto mehr Kratzer verschwinden und desto stärker glänzt Ihr Auto.',
   gruppen: [
     { id: 'aussen-paket', typ: 'paket', bereich: 'aussen', zeig: () => !!paket() },
     {
       id: 'waesche', typ: 'eins', pflicht: true, zeig: selbst, titel: 'Wäsche', schmutz: 'aussen', items: [
-        { id: 'hw', name: 'Handwäsche außen', info: 'Vorwäsche mit Schaum, Handwäsche, Felgen von außen, trocknen', p: [60, 85, 85, 95], q: 'V' },
-        { id: 'hw3', name: 'Intensive Handwäsche mit Reinigungsknete', info: '3-Eimer-Methode gegen Kratzer, Flugrost, Teer und Insektenreste weg', p: 178.5, q: 'A' },
+        { id: 'hw', name: 'Einfache Handwäsche', info: 'Vorwäsche mit Schaum, Handwäsche, Felgen von außen, trocknen', p: [60, 85, 85, 95], q: 'J', braucht: () => (politurAb(1)() ? '' : 'Bei einer Politur ist die intensive Wäsche nötig') },
+        { id: 'hw3', key: 'hw3', name: 'Intensive Handwäsche mit Reinigungsknete', info: '3-Eimer-Methode, Flugrost, Teer und Insektenreste weg. Pflicht, wenn das Auto poliert wird.', p: 178.5, q: 'A' },
       ],
     },
     {
-      id: 'politur', typ: 'eins', pflicht: true, zeig: selbst, titel: 'Politur', bild: 'glanz', items: [
+      id: 'politur', typ: 'eins', pflicht: true, zeig: selbst, titel: 'Politur', items: [
         { id: 'p0', stufe: 0, name: 'Nur waschen, keine Politur', p: 0, q: '' },
-        { id: 'p1', stufe: 1, name: 'One-Step: einstufige Finish-Politur', info: 'Frischt den Lack auf und bringt Glanz. Entfernt keine Kratzer.', p: [340, 381, 450, 450], q: 'A' },
-        { id: 'p2', stufe: 2, name: 'Zweistufige Politur', info: 'Schleifpolitur und Finish: Swirls und feine Kratzer deutlich weniger', p: [1223, 1523, 1880, 1523], q: 'A' },
-        { id: 'p3', stufe: 3, name: 'Dreistufige Politur, Hochglanz', info: 'Schleifen, Polieren, Hochglanz-Finish: maximale Tiefe und Spiegelung', p: [1690, 1990, 2390, 1990], q: 'V' },
+        { id: 'p1', key: 'politur', stufe: 1, name: 'One-Step: einstufige Finish-Politur', info: 'Frischt den Lack auf und bringt Glanz. Entfernt keine tieferen Kratzer, höchstens leichte Kratzer aus der Waschstraße.', p: [340, 381, 450, 450], q: 'A' },
+        { id: 'p15', key: 'politur', stufe: 2, name: '1,5-Step-Politur', info: 'Entfernt Kratzer und bringt Hochglanz', p: 680, q: 'J' },
+        { id: 'p2', key: 'politur', stufe: 3, name: 'Zweistufige Korrektur', info: 'Noch mehr Kratzer weg, noch mehr Glanz', p: 1100, q: 'J' },
+        { id: 'p3', key: 'politur', stufe: 4, name: 'Dreistufige Politur: Ultraglanz', info: 'Maximale Tiefe und Spiegelung', p: 1400, q: 'J' },
       ],
     },
     {
       id: 'versiegelung', typ: 'eins', pflicht: true, zeig: selbst, titel: 'Schutz für den Lack',
-      standard: () => (hat(s, 'politur', 'p0') ? 'v0' : 'vpoly'),
+      text: 'Nur gewaschen: Sprühversiegelung. Wachs und Keramik lohnen sich erst ab der 1,5-Step-Politur.',
+      standard: () => 'v0',
       items: [
         { id: 'v0', name: 'Ohne Versiegelung', p: 0, q: '' },
         { id: 'vspray', name: 'Sprühversiegelung', info: 'schneller Glanz und Abperleffekt für einige Wochen', p: [29, 39, 39, 49], q: 'V' },
-        { id: 'vpoly', name: 'Langzeitversiegelung', info: 'hält ca. 6 bis 12 Monate', p: [99, 119, 139, 139], q: 'V', braucht: politurAb(1) },
         { id: 'vwachs', name: 'Hochwertiges Carnauba-Wachs', info: 'warmer Tiefenglanz, hält ca. 3 bis 6 Monate', p: [149, 169, 189, 189], q: 'V', braucht: politurAb(2) },
-        { id: 'vker4', name: 'Keramikversiegelung Labocosmetica SAM + HPC 2.0', info: 'bis zu 4 Jahre, inkl. Material', p: [690, 833, 1071, 833], q: 'A', braucht: politurAb(2) },
-        { id: 'vker5', name: 'Keramikversiegelung Labocosmetica Blindo Plus + HPC Pro', info: 'bis zu 5 Jahre, inkl. Material', p: [1049, 1190, 1428, 1190], q: 'A', braucht: politurAb(2) },
+        { id: 'vker', name: 'Keramikversiegelung', info: 'Labocosmetica, hält bis zu 4 Jahre', p: 690, q: 'J', braucht: politurAb(2) },
       ],
     },
     { id: 'schmutz-aussen', typ: 'schmutz', bereich: 'aussen', titel: 'Wie dreckig ist das Auto außen?', text: 'Gilt für die Wäsche. Politur und Versiegelung hängen vom Lackzustand ab, nicht vom Dreck.' },
     {
-      id: 'aussen-plus', typ: 'mehr', titel: 'Dazu', items: [
-        { id: 'scheiben', name: 'Scheiben und Spiegel innen und außen', p: [25, 35, 35, 45], q: 'W', inkl: () => !!paket() },
-        { id: 'felgenab', key: 'felgenab', name: 'Felgen abbauen und Unterbodenwäsche', info: 'Kein Felgenreiniger in der Bremsanlage, Unterboden gegen Rost gereinigt', p: 238, q: 'L' },
-        { id: 'motor', exkl: 'motor', name: 'Motorwäsche, schonend von Hand', p: [79, 89, 99, 99], q: 'V' },
-        { id: 'motoreis', exkl: 'motor', name: 'Motorraum und Bremsanlage mit Trockeneis', info: 'Ohne Wasser und Chemie, schont Elektrik und Bremsen', p: 595, q: 'L' },
+      id: 'aussen-plus', typ: 'mehr', titel: 'Dazu buchen', items: [
+        { id: 'scheiben', name: 'Scheiben putzen, innen und außen', p: 30, q: 'J', inkl: () => !!paket() },
+        { id: 'felgenab', name: 'Felgen abbauen und Unterbodenwäsche', info: 'Kein Felgenreiniger in der Bremsanlage, Unterboden gegen Rost gereinigt', p: 238, q: 'L' },
+        { id: 'motor', exkl: 'motor', name: 'Motorwäsche mit Shampoo', info: 'Hinweis: Bei der Motorwäsche mit Wasser haften wir nicht für Schäden an Motor und Elektrik. Schonender ist Trockeneis.', p: 80, q: 'J' },
+        { id: 'motoreis', exkl: 'motor', name: 'Motorwäsche mit Trockeneis', info: 'Ohne Chemie und ohne Wasser, schonend für Motor und Elektrik', p: 110, q: 'J' },
+      ],
+    },
+  ],
+};
+
+// Folierung: eigener Bereich unter „Selbst zusammenstellen“
+const FOLIE = {
+  id: 'folie', name: 'Folierung', icon: 'folie',
+  titel: 'Folierung',
+  text: 'Neue Farbe in glänzend, matt oder satin, oder durchsichtige Steinschlagschutzfolie (PPF). Vorher waschen wir das Auto immer gründlich, damit kein Staubkorn unter die Folie kommt.',
+  gueltig: () => (ppfArt()
+    ? !hat(s, 'ppf', 'pt') || !!s.wahl['ppf-teile']?.size
+    : !hat(s, 'voll', 'vk') || !!s.wahl.teil?.size || !!s.wahl.toenung?.size),
+  gruppen: [
+    {
+      id: 'folie-art', typ: 'eins', pflicht: true, titel: 'Welche Folie?', items: [
+        { id: 'fa-glanz', name: 'Farbfolie glänzend', info: 'neue Farbe in Hochglanz', p: 0, q: '' },
+        { id: 'fa-matt', name: 'Farbfolie matt oder satin', p: 0, q: '' },
+        { id: 'fa-ppf', name: 'Steinschlagschutzfolie (PPF)', info: 'durchsichtig, schützt vor Steinschlägen, Kratzern und Insekten', p: 0, q: '' },
+      ],
+    },
+    {
+      id: 'voll', typ: 'eins', pflicht: true, zeig: () => !ppfArt(), titel: 'Ganzes Auto oder Teile?', items: [
+        { id: 'vf', name: 'Vollfolierung Farbwechsel', info: 'alle lackierten Flächen in Ihrer Wunschfarbe', p: [1890, 2290, 2990, 3490], q: 'L' },
+        { id: 'vk', name: 'Nur einzelne Teile', info: 'unten auswählen', p: 0, q: '' },
+        { id: 've', name: 'Chrom-, Effekt- oder Sonderfolie', info: 'Preis je nach Folie', p: null, q: 'L' },
+      ],
+    },
+    {
+      id: 'teil', typ: 'mehr', zeig: () => !ppfArt(), titel: 'Einzelne Teile', items: [
+        { id: 'tspiegel', name: 'Spiegelkappen, Paar', p: 129, q: 'L', inkl: () => hat(s, 'voll', 'vf') },
+        { id: 'tdach', name: 'Dach', p: 349, q: 'L', inkl: () => hat(s, 'voll', 'vf') },
+        { id: 'thaube', name: 'Motorhaube', p: 349, q: 'L', inkl: () => hat(s, 'voll', 'vf') },
+        { id: 'tchrom', name: 'Chrome Delete', info: 'Fensterleisten in Schwarz', p: 399, q: 'L' },
+      ],
+    },
+    {
+      id: 'ppf', typ: 'eins', pflicht: true, zeig: ppfArt, titel: 'Umfang', bild: 'ppf', items: [
+        { id: 'pf', zeile: 'Steinschlagschutzfolie Frontpaket', name: 'Frontpaket', info: 'Stoßfänger, Motorhaube vorn, Kotflügelkanten, Spiegel', p: [990, 1090, 1190, 1190], q: 'L' },
+        { id: 'pff', zeile: 'Steinschlagschutzfolie Full Front', name: 'Full Front', info: 'Motorhaube und Kotflügel ganz, Stoßfänger, Spiegel, Scheinwerfer', p: [1990, 2190, 2390, 2390], q: 'A' },
+        { id: 'pk', zeile: 'Steinschlagschutzfolie, komplettes Auto', name: 'Komplettes Auto', info: 'alle lackierten Flächen', p: [4990, 4990, 5990, 5990], q: 'A' },
+        { id: 'pt', name: 'Nur einzelne Teile', info: 'unten auswählen', p: 0, q: '' },
+      ],
+    },
+    {
+      id: 'ppf-teile', typ: 'mehr', zeig: ppfArt, titel: 'Einzelne Teile', items: [
+        { id: 'ps', name: 'Scheinwerfer, Paar', p: 199, q: 'L', inkl: () => hat(s, 'ppf', 'pff') || ppfKomplett() },
+        { id: 'pl', name: 'Ladekante', p: 199, q: 'L', inkl: ppfKomplett },
+        { id: 'ph', name: 'Stoßstange hinten', p: 714, q: 'L', inkl: ppfKomplett },
+      ],
+    },
+    {
+      id: 'folie-vor', typ: 'fest', titel: 'Vorbereitung, immer dabei', items: [
+        { id: 'fvw', key: 'hw3', zeile: 'Vorbereitung: intensive 3-Eimer-Handwäsche, Knete, Entfetten', name: 'Intensive 3-Eimer-Handwäsche, Knete, Entfetten', info: 'damit kein Staubkorn unter die Folie kommt', p: () => (ppfTeil() ? 216.5 : 416.5), q: 'A' },
+      ],
+    },
+    {
+      id: 'folie-politur', typ: 'eins', pflicht: true, zeig: () => !hat(s, 'folie-art', 'fa-matt'), titel: 'Vorher polieren? Sie entscheiden',
+      text: 'Unter glänzender Folie sieht man den Lack, wie er ist. Mit Politur vorher glänzt Ihr Auto unter der Folie stärker. Bei matter Folie ist das nicht nötig.',
+      items: [
+        { id: 'fp0', stufe: 0, name: 'Ohne Politur', p: 0, q: '' },
+        { id: 'fp1', key: 'politur', stufe: 1, zeile: 'Politur vor der Folie: One-Step', name: 'One-Step: einstufige Finish-Politur', info: 'frischt den Lack auf und bringt Glanz', p: () => (ppfTeil() ? 281 : wert([340, 381, 450, 450])), q: 'A' },
+        { id: 'fp15', key: 'politur', stufe: 2, zeile: 'Politur vor der Folie: 1,5-Step', name: '1,5-Step-Politur', info: 'Kratzer weg, Hochglanz', p: 680, q: 'J', braucht: () => (ppfTeil() ? 'bei Teilfolierung auf Anfrage' : '') },
+        { id: 'fp2', key: 'politur', stufe: 3, zeile: 'Politur vor der Folie: zweistufig', name: 'Zweistufige Korrektur', p: 1100, q: 'J', braucht: () => (ppfTeil() ? 'bei Teilfolierung auf Anfrage' : '') },
+        { id: 'fp3', key: 'politur', stufe: 4, zeile: 'Politur vor der Folie: dreistufig', name: 'Dreistufig: Ultraglanz', p: 1400, q: 'J', braucht: () => (ppfTeil() ? 'bei Teilfolierung auf Anfrage' : '') },
+      ],
+    },
+    {
+      id: 'folie-plus', typ: 'mehr', zeig: ppfArt, titel: 'Dazu buchen', items: [
+        { id: 'pker', name: 'Folie zusätzlich keramisch versiegeln', info: 'Schmutz haftet schlechter, die Folie bleibt länger schön', p: 400, q: 'J' },
+      ],
+    },
+    {
+      id: 'toenung', typ: 'mehr', titel: 'Scheiben', items: [
+        { id: 'ttoen', name: 'Scheibentönung hinten', info: 'Seiten- und Heckscheibe, mit Prüfzeichen', p: 220, q: 'W' },
+        { id: 'tkeil', name: 'Blendstreifen Frontscheibe (SunTek)', p: 166.6, q: 'L' },
       ],
     },
   ],
@@ -167,149 +257,33 @@ const AUSSEN = {
 // Zugabe mit 20 %: wird im Angebot angeboten, wenn nur Innen oder nur Außen gebucht ist
 const ZUGABE = {
   hw: { bereich: 'Außen', name: 'Handwäsche außen', p: AUSSEN.gruppen[1].items[0].p, frage: 'Außen gleich mitwaschen?' },
-  isaug: { bereich: 'Innenraum', name: 'Innenraum saugen und auswischen', p: INNEN.gruppen[1].items[0].p, frage: 'Innen gleich mitmachen?' },
+  isaug: { bereich: 'Innenraum', name: 'Innenraum aussaugen und auswischen', p: INNEN.gruppen[1].items[0].p, frage: 'Innen gleich mitmachen?' },
 };
 
-// Weitere Leistungen, die man nach Innen und Außen dazunehmen kann
+// „Noch etwas dazu?“
 const WEITERE = [
   {
-    id: 'felgen', name: 'Felgen', kurz: 'Abbauen, polieren, keramisch', icon: 'felgen',
+    id: 'felgen', name: 'Felgen', kurz: 'Polieren und keramisch versiegeln', icon: 'felgen',
     titel: 'Felgen',
-    text: 'Für Politur und Keramik bauen wir die Felgen ab. So kommen wir überall hin, und kein Reiniger gelangt in die Bremsen.',
-    gueltig: () => !!s.wahl['felgen-plus']?.size,
+    text: 'Wir bauen die Felgen ab, damit wir überall hinkommen und kein Reiniger in die Bremsen gelangt.',
     gruppen: [
       {
-        id: 'felgen-plus', typ: 'mehr', titel: 'Felgen', items: [
-          { id: 'fd', key: 'felgenab', name: 'Felgen abbauen, rundum reinigen, Unterbodenwäsche', info: 'innen und außen sauber, auch hinter den Speichen', p: 238, q: 'L' },
-          { id: 'fpol', name: 'Felgen aufpolieren, alle 4', info: 'nur bei abgebauten Felgen', p: 131, q: 'V', mit: ['felgen-plus', 'fd'] },
-          { id: 'fker', name: 'Felgen keramisch versiegeln, alle 4', info: 'servFaces Ceramic Coat Rims, hitzefest, Bremsstaub haftet kaum', p: 238, q: 'A', mit: ['felgen-plus', 'fd'] },
-          { id: 'frad', name: 'Radhausschalen keramisch versiegeln', p: 357, q: 'L' },
+        id: 'felgen-plus', typ: 'eins', pflicht: true, titel: 'Was soll gemacht werden?', items: [
+          { id: 'fpk', zeile: 'Felgen abbauen, polieren und keramisch versiegeln, 4 Räder à 85 €', name: 'Abbauen, polieren und keramisch versiegeln', info: '85 € je Rad, für alle 4 Räder', p: 340, q: 'J' },
+          { id: 'fneu', zeile: 'Neue Felgen keramisch versiegeln, 4 Räder à 50 €', name: 'Neue Felgen: nur keramisch versiegeln', info: '50 € je Rad, für alle 4 Räder', p: 200, q: 'J' },
         ],
       },
     ],
   },
   {
-    id: 'ppf', name: 'Steinschlagschutzfolie', kurz: 'PPF: Front oder komplett', icon: 'ppf',
-    titel: 'Steinschlagschutzfolie (PPF)',
-    gueltig: (s) => !hat(s, 'ppf', 'pt') || !!s.wahl['ppf-teile']?.size,
-    text: 'Durchsichtige Schutzfolie gegen Steinschläge, Kratzer und Insekten. Der Lack bleibt sichtbar.',
+    id: 'cabrio', name: 'Cabrio-Verdeck', kurz: 'Reinigen und imprägnieren', icon: 'extras',
+    titel: 'Cabrio-Verdeck',
+    text: 'Ein Stoffverdeck braucht mindestens zwei gründliche Wäschen, bevor wir es imprägnieren. Danach perlt Wasser wieder ab.',
     gruppen: [
       {
-        id: 'ppf', typ: 'eins', pflicht: true, titel: 'Umfang', bild: 'ppf', items: [
-          { id: 'pf', name: 'Frontpaket', info: 'Stoßfänger, Motorhaube vorn, Kotflügelkanten, Spiegel', p: [990, 1090, 1190, 1190], q: 'L' },
-          { id: 'pff', name: 'Full Front', info: 'Motorhaube und Kotflügel ganz, Stoßfänger, Spiegel, Scheinwerfer', p: [1990, 2190, 2390, 2390], q: 'A' },
-          { id: 'pk', name: 'Komplettes Auto', info: 'alle lackierten Flächen', p: [4990, 4990, 5990, 5990], q: 'A' },
-          { id: 'pt', name: 'Nur einzelne Teile', info: 'unten auswählen', p: 0, q: '' },
-        ],
-      },
-      {
-        id: 'ppf-teile', typ: 'mehr', titel: 'Einzelne Teile', items: [
-          { id: 'ps', name: 'Scheinwerfer, Paar', p: 199, q: 'L', inkl: (s) => hat(s, 'ppf', 'pff') || ppfKomplett(s) },
-          { id: 'pl', name: 'Ladekante', p: 199, q: 'L', inkl: ppfKomplett },
-          { id: 'ph', name: 'Stoßstange hinten', p: 714, q: 'L', inkl: ppfKomplett },
-        ],
-      },
-      {
-        id: 'ppf-vor', typ: 'fest', zeig: ppfGross, titel: 'Vorbereitung, immer dabei', items: [
-          { id: 'pvw', zeile: 'Vorbereitung: intensive Handwäsche, Knete, Entfetten', name: 'Intensive Handwäsche, Knete, Entfetten', info: 'damit kein Staubkorn unter die Folie kommt', p: (s) => (ppfKomplett(s) ? 416.5 : 216.5), q: 'A' },
-        ],
-      },
-      {
-        id: 'ppf-politur', typ: 'eins', pflicht: true, zeig: ppfGross, bild: 'glanz', titel: 'Politur vor der Folie',
-        text: 'Die Folie konserviert den Lack, wie er darunter ist. Deshalb polieren wir vorher mindestens einstufig. Je mehr Stufen, desto stärker glänzt Ihr Auto am Ende.',
-        items: [
-          { id: 'vp1', stufe: 1, zeile: 'Politur vor der Folie, einstufig', name: 'Einstufig, Mindestmaß', info: 'guter Glanz, kleine Spuren bleiben sichtbar', p: (s) => (ppfKomplett(s) ? 595 : 281), q: 'A' },
-          { id: 'vp2', stufe: 2, zeile: 'Politur vor der Folie, zweistufig', name: 'Zweistufig', info: 'deutlich mehr Glanz, feine Kratzer weg', p: (s) => (ppfKomplett(s) ? 1523 : 595), q: 'V' },
-          { id: 'vp3', stufe: 3, zeile: 'Politur vor der Folie, dreistufig', name: 'Dreistufig, Hochglanz', info: 'das Maximum unter der Folie', p: (s) => (ppfKomplett(s) ? 1990 : 795), q: 'V' },
-        ],
-      },
-      {
-        id: 'ppf-plus', typ: 'mehr', titel: 'Dazu', items: [
-          { id: 'pmatt', name: 'Folie keramisch versiegeln, für matte oder satinierte Folie', info: 'Labocosmetica Armorius Matt', p: 595, q: 'L' },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'folie', name: 'Folierung', kurz: 'Farbwechsel, Teile, Tönung', icon: 'folie',
-    titel: 'Folierung',
-    text: 'Neue Farbe fürs ganze Auto, einzelne Teile in Schwarz oder Carbon-Optik, oder getönte Scheiben.',
-    gueltig: (s) => !hat(s, 'voll', 'vk') || !!s.wahl.teil?.size || !!s.wahl.toenung?.size,
-    gruppen: [
-      {
-        id: 'voll', typ: 'eins', pflicht: true, titel: 'Ganzes Auto', items: [
-          { id: 'vk', name: 'Kein Farbwechsel, nur einzelne Teile', p: 0, q: '' },
-          { id: 'vf', name: 'Vollfolierung Farbwechsel', info: 'glänzend, matt oder satin in Ihrer Wunschfarbe', p: [1890, 2290, 2990, 3490], q: 'L' },
-          { id: 've', name: 'Chrom-, Effekt- oder Sonderfolie', info: 'Preis je nach Folie', p: null, q: 'L' },
-        ],
-      },
-      {
-        id: 'voll-vor', typ: 'fest', zeig: (s) => !hat(s, 'voll', 'vk') && !!s.wahl.voll?.size, titel: 'Vorbereitung, immer dabei', items: [
-          { id: 'vvw', zeile: 'Vorbereitung: intensive Handwäsche und Entfetten', name: 'Intensive Handwäsche und Entfetten', p: 416.5, q: 'A' },
-        ],
-      },
-      {
-        id: 'teil', typ: 'mehr', titel: 'Einzelne Teile', items: [
-          { id: 'tspiegel', name: 'Spiegelkappen, Paar', p: 129, q: 'L', inkl: (s) => !hat(s, 'voll', 'vk') && !!s.wahl.voll?.size },
-          { id: 'tdach', name: 'Dach', p: 349, q: 'L', inkl: (s) => !hat(s, 'voll', 'vk') && !!s.wahl.voll?.size },
-          { id: 'thaube', name: 'Motorhaube', p: 349, q: 'L', inkl: (s) => !hat(s, 'voll', 'vk') && !!s.wahl.voll?.size },
-          { id: 'tchrom', name: 'Chrome Delete', info: 'Fensterleisten in Schwarz', p: 399, q: 'L' },
-        ],
-      },
-      {
-        id: 'toenung', typ: 'mehr', titel: 'Scheiben', items: [
-          { id: 'ttoen', name: 'Scheibentönung hinten', info: 'Seiten- und Heckscheibe, mit Prüfzeichen', p: 220, q: 'W' },
-          { id: 'tkeil', name: 'Blendstreifen Frontscheibe (SunTek)', p: 166.6, q: 'L' },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'druck', name: 'Digitaldruck', kurz: 'Beschriftung, Werbung, Motiv', icon: 'druck',
-    titel: 'Digitaldruck und Beschriftung',
-    text: 'Firmenauto mit Logo, Werbefläche oder Ihr eigenes Motiv. Gedruckt und mit Schutzlaminat überzogen.',
-    gruppen: [
-      {
-        id: 'druck', typ: 'eins', pflicht: true, titel: 'Umfang', items: [
-          { id: 'db', name: 'Beschriftung mit Logo und Kontaktdaten', info: 'Türen und Heck, Schrift geplottet', p: [290, 349, 349, 399], q: 'V' },
-          { id: 'dt', name: 'Teilfolierung im Digitaldruck', info: 'z. B. Motorhaube oder beide Seiten', p: [690, 790, 890, 990], q: 'V' },
-          { id: 'dv', name: 'Vollfolierung im Digitaldruck', info: 'Ihr Motiv auf dem ganzen Auto', p: [2490, 2990, 3890, 4490], q: 'V' },
-          { id: 'dx', name: 'Transporter oder mehrere Firmenfahrzeuge', info: 'wir machen Ihnen ein Angebot', p: null, q: '' },
-        ],
-      },
-      {
-        id: 'design', typ: 'eins', pflicht: true, titel: 'Gestaltung', items: [
-          { id: 'de', name: 'Ich habe fertige Druckdaten', p: 0, q: '' },
-          { id: 'dj', name: 'Design von uns gestalten lassen', info: 'Entwurf nach Ihren Wünschen', p: 595, q: 'L' },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'extras', name: 'Extras', kurz: 'Cabrio, Scheinwerfer, Unterboden', icon: 'extras',
-    titel: 'Was darf noch dazu?',
-    text: 'Wählen Sie, so viel Sie möchten.',
-    gueltig: (s) => ['extras', 'veredelung', 'service'].some((g) => s.wahl[g]?.size),
-    gruppen: [
-      {
-        id: 'extras', typ: 'mehr', titel: 'Pflege und Schutz', items: [
-          { id: 'cabrio', name: 'Cabrio-Verdeck reinigen und imprägnieren', info: 'Stoffverdeck, Wasser perlt wieder ab', p: [169, 189, 209, 209], q: 'V' },
-          { id: 'sw', name: 'Scheinwerfer aufbereiten und versiegeln', info: 'trübe und gelbe Scheinwerfer wieder klar', p: 129, q: 'V' },
-          { id: 'ue', exkl: 'unterboden', name: 'Unterboden mit Trockeneis reinigen', info: 'Schmutz, Öl, Salz und alte Konservierung weg', p: 773.5, q: 'L' },
-          { id: 'ub', exkl: 'unterboden', name: 'Unterbodenkonservierung komplett', info: 'Trockeneis, Unterbodenschutz, Hohlraumversiegelung', p: 1071, q: 'A' },
-        ],
-      },
-      {
-        id: 'veredelung', typ: 'mehr', titel: 'Veredelung', items: [
-          { id: 'interior', name: 'Interior folieren', p: 250, q: 'L' },
-          { id: 'ubl', name: 'Unterbodenbeleuchtung', p: 350, q: 'L' },
-          { id: 'ambiente', name: 'Ambientebeleuchtung', p: 890, q: 'L' },
-          { id: 'stern', name: 'Sternenhimmel', p: 1290, q: 'L' },
-        ],
-      },
-      {
-        id: 'service', typ: 'mehr', titel: 'Service', items: [
-          { id: 'hol', name: 'Hol- und Bringservice', info: 'Kosten nennen wir Ihnen vorher', p: null, q: '' },
+        id: 'cabrio-fest', typ: 'fest', titel: 'Das ist dabei', items: [
+          { id: 'cw', zeile: 'Cabrio-Verdeck gründlich waschen, 2 Durchgänge, zzgl. Material', name: 'Verdeck gründlich waschen, 2 Durchgänge', info: 'zzgl. Material nach Verbrauch', p: 120, q: 'J' },
+          { id: 'ci', zeile: 'Cabrio-Verdeck imprägnieren', name: 'Verdeck imprägnieren', p: 200, q: 'J' },
         ],
       },
     ],
@@ -347,17 +321,17 @@ const autoSvg = (k) => {
 
 // Glanzgrad: Lackfläche mit Spiegelung. Mehr Stufen = schärfere Spiegelung, weniger Kratzerkreise.
 const glanzSvg = (stufe) => {
-  const blur = [7, 5, 2.4, .6][stufe];
-  const swirls = [.5, .32, .12, 0][stufe];
+  const blur = [7, 5, 3, 1.5, .4][stufe];
+  const swirls = [.5, .32, .18, .07, 0][stufe];
   const id = 'g' + stufe + Math.random().toString(36).slice(2, 7);
   const kreise = swirls ? [[22, 26, 9], [40, 18, 12], [52, 30, 7], [30, 12, 6]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#fff" stroke-width=".5" stroke-dasharray="2 1.6" opacity="${swirls}"/>`).join('') : '';
   return `<svg class="kf-glanz" viewBox="0 0 64 44" aria-hidden="true"><defs><filter id="${id}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${blur}"/></filter>`
     + `<linearGradient id="${id}l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2a2a"/><stop offset="1" stop-color="#0b0b0b"/></linearGradient></defs>`
     + `<rect width="64" height="44" rx="6" fill="url(#${id}l)"/>`
-    + `<g filter="url(#${id})"><path d="M-4 30 L30 -4 L40 -4 L6 30z" fill="#fff" opacity="${.35 + stufe * .15}"/><path d="M20 48 L56 12 L60 12 L24 48z" fill="#fff" opacity="${.15 + stufe * .1}"/></g>`
+    + `<g filter="url(#${id})"><path d="M-4 30 L30 -4 L40 -4 L6 30z" fill="#fff" opacity="${.35 + stufe * .12}"/><path d="M20 48 L56 12 L60 12 L24 48z" fill="#fff" opacity="${.15 + stufe * .08}"/></g>`
     + kreise + '</svg>';
 };
-const glanzPunkte = (stufe) => `<span class="kf-dots" aria-label="Glanz ${stufe} von 3">${[1, 2, 3].map((i) => `<i class="${i <= stufe ? 'on' : ''}"></i>`).join('')}</span>`;
+const glanzPunkte = (stufe) => `<span class="kf-dots" aria-label="Glanz ${stufe} von 4">${[1, 2, 3, 4].map((i) => `<i class="${i <= stufe ? 'on' : ''}"></i>`).join('')}</span>`;
 
 // Schmutzgrad: Sitz als Zeichnung mit mehr oder weniger Flecken
 const schmutzSvg = (g) => {
@@ -423,11 +397,14 @@ const dreckSvg = (g) => {
 /* ---------- Hilfen ---------- */
 const params = new URLSearchParams(location.search);
 const startBereich = params.get('bereich');
-if (startBereich && WEITERE.some((b) => b.id === startBereich)) { s.mehr.add(startBereich); s.start = 'selbst'; }
+if (startBereich === 'ppf' || startBereich === 'folie') {
+  s.start = 'selbst'; s.selbst.add('folie');
+  if (startBereich === 'ppf') s.wahl['folie-art'] = new Set(['fa-ppf']);
+} else if (startBereich && WEITERE.some((b) => b.id === startBereich)) { s.mehr.add(startBereich); s.start = 'selbst'; }
 
 const euro = (n) => Math.round(n).toLocaleString('de-DE') + ' €';
 const wert = (p) => (Array.isArray(p) ? p[s.groesse ?? 1] : p);
-const KERN = [INNEN, AUSSEN];
+const KERN = [INNEN, AUSSEN, FOLIE];
 const alleGruppen = () => [...KERN, ...WEITERE].flatMap((b) => b.gruppen);
 const gruppe = (id) => alleGruppen().find((g) => g.id === id);
 const sichtbar = (g) => !g.zeig || g.zeig(s);
@@ -496,11 +473,15 @@ const rechnung = () => {
     gruppenZeilen(INNEN, 'Innenraum', basis);
     const st = SITZE.find((x) => x.id === s.sitzArt);
     if (st) {
-      if (P?.leder && ['leder', 'teilleder'].includes(st.id)) add('Innenraum', `${st.kurz}, ${s.sitzAnzahl} Sitze, im Paket enthalten`, 0);
+      if (P?.leder && LEDER.includes(st.id)) add('Innenraum', `${st.kurz}, ${s.sitzAnzahl} Sitze, im Paket enthalten`, 0);
       else {
         const p = Math.round(st.p * s.sitzAnzahl);
-        add('Innenraum', `${st.name}, ${s.sitzAnzahl} Sitze à ${euro(st.p)}`, p);
+        add('Innenraum', `${st.name}, ${s.sitzAnzahl} ${s.sitzAnzahl === 1 ? 'Sitz' : 'Sitze'} à ${euro(st.p)}`, p);
         basis.innen += p;
+      }
+      if (LEDER.includes(st.id)) {
+        add('Innenraum', 'Lenkrad reinigen', 0);
+        if (s.sitzAnzahl >= 2) add('Innenraum', 'Türverkleidungen aus Leder tiefenreinigen, falls vorhanden', 0);
       }
     }
     const sg = s.schmutz.innen;
@@ -512,6 +493,7 @@ const rechnung = () => {
     if (sg && basis.aussen) add('Außen', `Aufschlag Verschmutzung außen: Stufe ${sg + 1}, ${SCHMUTZ.aussen[sg].name.toLowerCase()}`, Math.round(basis.aussen * (SCHMUTZ.aussen[sg].faktor - 1)));
   }
   s.zugabe.forEach((k) => { const z = ZUGABE[k]; add(z.bereich, z.name + ' (Zusatzangebot)', Math.round(wert(z.p)), { zugabe: true }); });
+  if (mitFolie()) gruppenZeilen(FOLIE, 'Folierung', { innen: 0, aussen: 0 });
   WEITERE.filter((b) => s.mehr.has(b.id)).forEach((b) => gruppenZeilen(b, b.name, { innen: 0, aussen: 0 }));
 
   const zwischen = pos.reduce((a, x) => a + (x.preis || 0), 0);
@@ -519,7 +501,7 @@ const rechnung = () => {
   if (s.referenz && zwischen) rabatte.push({ name: 'Referenzauto-Rabatt 20 %', betrag: Math.round(zwischen * RABATT.referenz) });
   else {
     pos.filter((x) => x.zugabe).forEach((x) => rabatte.push({ name: `20 % auf ${x.name.split(' (')[0]}`, betrag: Math.round(x.preis * RABATT.zugabe) }));
-    if (selbst() && s.selbst.has('innen') && s.selbst.has('aussen')) {
+    if (selbst() && mitInnen() && mitAussen()) {
       const b = pos.filter((x) => ['Innenraum', 'Außen'].includes(x.abschnitt) && !x.zugabe).reduce((a, x) => a + (x.preis || 0), 0);
       if (b) rabatte.push({ name: 'Kombi-Rabatt 10 %', betrag: Math.round(b * RABATT.kombi) });
     }
@@ -537,7 +519,7 @@ const balken = document.querySelector('[data-kf-bar]');
 const schrittText = document.querySelector('[data-kf-stepn]');
 const fussLeiste = document.querySelector('[data-kf-footer]');
 
-const schritte = () => ['fahrzeug', 'start', ...(mitInnen() ? ['innen'] : []), ...(mitAussen() ? ['aussen'] : []), 'mehr',
+const schritte = () => ['fahrzeug', 'start', ...(mitInnen() ? ['innen'] : []), ...(mitAussen() ? ['aussen'] : []), ...(mitFolie() ? ['folie'] : []), 'mehr',
   ...WEITERE.filter((b) => s.mehr.has(b.id)).map((b) => b.id), 'angebot', 'anfrage', 'fertig'];
 let jetzt = 'fahrzeug';
 
@@ -578,21 +560,32 @@ const renderStart = () => {
   });
   const eigen = el('label', { class: 'kf-pkg kf-pkg-self' });
   eigen.innerHTML = `<input type="radio" name="start" value="selbst" ${selbst() ? 'checked' : ''}><span>${icon('extras')}<b>Selbst zusammenstellen</b>`
-    + `<small>Innenraum und Außen einzeln wählen. Beides zusammen: ${Math.round(RABATT.kombi * 100)} % Kombi-Rabatt.</small></span>`;
+    + `<small>Aufbereitung innen und außen oder Folierung, alles einzeln wählbar.</small></span>`;
   box.append(eigen);
   f.append(box);
   if (selbst()) {
     const fs = el('fieldset', { class: 'kf-group kf-self' });
-    fs.innerHTML = '<legend>Was soll gemacht werden?</legend>';
+    fs.innerHTML = '<legend>Was möchten Sie?</legend>';
     const g = el('div', { class: 'kf-areas' });
-    [['innen', 'Innenraum', 'Saugen, Polster, Leder', 'innen'], ['aussen', 'Außen', 'Waschen, Politur, Versiegelung', 'waesche']].forEach(([v, n, k, ic]) => {
+    [['aufb', 'Aufbereitung', 'Reinigen, polieren, versiegeln', 'waesche'], ['folie', 'Folierung', 'Farbfolie oder Steinschlagschutz', 'folie']].forEach(([v, n, k, ic]) => {
       const l = el('label', { class: 'kf-area' });
       l.innerHTML = `<input type="checkbox" name="selbst" value="${v}" ${s.selbst.has(v) ? 'checked' : ''}><span>${icon(ic)}<b>${n}</b><small>${k}</small></span>`;
       g.append(l);
     });
     fs.append(g);
-    if (s.selbst.size === 2) fs.append(el('p', { class: 'kf-note kf-note-gold' }, `Innen und Außen zusammen: Sie bekommen ${Math.round(RABATT.kombi * 100)} % Kombi-Rabatt.`));
     f.append(fs);
+    if (s.selbst.has('aufb')) {
+      const fa = el('fieldset', { class: 'kf-group kf-eins' });
+      fa.innerHTML = '<legend>Was soll aufbereitet werden?</legend>';
+      const box2 = el('div', { class: 'kf-opts' });
+      [['beides', 'Innen und Außen', `${Math.round(RABATT.kombi * 100)} % Kombi-Rabatt auf beides`], ['innen', 'Nur Innenraum', 'Saugen, Sitze, Polster, Leder'], ['aussen', 'Nur Außen', 'Wäsche, Politur, Versiegelung']].forEach(([v, n, k]) => {
+        const l = el('label', { class: 'kf-opt' });
+        l.innerHTML = `<input type="radio" name="aufb" value="${v}" ${s.aufb === v ? 'checked' : ''}><span class="kf-opt-box"><span class="kf-opt-main"><b>${n}</b><small>${k}</small></span><span class="kf-opt-price"></span></span>`;
+        box2.append(l);
+      });
+      fa.append(box2);
+      f.append(fa);
+    }
   }
   return f;
 };
@@ -656,7 +649,7 @@ const renderGruppe = (g) => {
     keine.innerHTML = `<input type="radio" name="sitzart" value="" ${!s.sitzArt ? 'checked' : ''}><span class="kf-opt-box"><span class="kf-opt-main"><b>Keine Sitzaufbereitung</b><small>Sitze werden nur abgesaugt</small></span><span class="kf-opt-price"></span></span>`;
     box.append(keine);
     SITZE.forEach((x) => {
-      const drin = P?.leder && ['leder', 'teilleder'].includes(x.id);
+      const drin = P?.leder && LEDER.includes(x.id);
       const l = el('label', { class: 'kf-opt' });
       l.innerHTML = `<input type="radio" name="sitzart" value="${x.id}" ${s.sitzArt === x.id ? 'checked' : ''}><span class="kf-opt-box"><span class="kf-opt-main"><b>${esc(x.name)}</b>${drin ? '<em>im Paket enthalten</em>' : ''}</span><span class="kf-opt-price num">${drin ? '' : `ab ${euro(x.p)} je Sitz`}</span></span>`;
       box.append(l);
@@ -719,7 +712,7 @@ const renderAngebot = () => {
   // Kauf-Anreize
   const tipps = [];
   const pz = (k) => Math.round(wert(ZUGABE[k].p));
-  if (!mitAussen() && !s.referenz) {
+  if (mitInnen() && !mitAussen() && !s.referenz) {
     tipps.push(s.zugabe.has('hw')
       ? { titel: 'Außenwäsche ist dabei', text: `Handwäsche außen für ${euro(pz('hw') * (1 - RABATT.zugabe))} statt ${euro(pz('hw'))}.`, knopf: 'Wieder entfernen', data: 'data-zugabe="hw"', aktiv: true }
       : { titel: ZUGABE.hw.frage, text: `Zu Ihrer Innenreinigung waschen wir das Auto außen für ${euro(pz('hw') * (1 - RABATT.zugabe))} statt ${euro(pz('hw'))}. Das sind ${Math.round(RABATT.zugabe * 100)} % weniger.`, knopf: 'Außenwäsche dazunehmen', data: 'data-zugabe="hw"' });
@@ -731,7 +724,7 @@ const renderAngebot = () => {
   }
   if (P?.id === 'p1') tipps.push({ titel: 'Oder gleich innen und außen?', text: `Paket „Innen & Außen“ mit Handwäsche, Finish-Politur und Langzeitversiegelung: nur ${euro(wert(PAKETE[1].p) - wert(P.p))} mehr.`, knopf: 'Zu „Innen & Außen“ wechseln', data: 'data-paket="p2"' });
   if (P?.id === 'p2') tipps.push({ titel: 'Noch mehr Glanz?', text: `„Große Aufbereitung“ mit zweistufiger Politur, Carnauba-Wachs und Lederpflege: ${euro(wert(PAKETE[2].p) - wert(P.p))} mehr.`, knopf: 'Zur „Großen Aufbereitung“ wechseln', data: 'data-paket="p3"' });
-  if (selbst() && s.selbst.size === 2 && !s.referenz) tipps.push({ titel: 'Kombi-Rabatt aktiv', text: `Weil Sie Innen und Außen zusammen buchen, sparen Sie ${Math.round(RABATT.kombi * 100)} % darauf.`, aktiv: true });
+  if (selbst() && mitInnen() && mitAussen() && !s.referenz) tipps.push({ titel: 'Kombi-Rabatt aktiv', text: `Weil Sie Innen und Außen zusammen buchen, sparen Sie ${Math.round(RABATT.kombi * 100)} % darauf.`, aktiv: true });
   tipps.forEach((t) => {
     const c = el('div', { class: 'kf-tip' + (t.aktiv ? ' is-on' : '') });
     c.innerHTML = `<p class="kf-tip-t">${esc(t.titel)}</p><p>${esc(t.text)}</p>${t.knopf ? `<button type="button" class="btn ${t.aktiv ? 'btn-line' : 'btn-gold'}" ${t.data}>${esc(t.knopf)}</button>` : ''}`;
@@ -803,11 +796,11 @@ const waText = () => {
 const waLink = () => 'https://wa.me/' + WA_NUMMER + '?text=' + encodeURIComponent(waText());
 
 /* ---------- Ablauf ---------- */
-const bereichVon = (id) => (id === 'innen' ? INNEN : id === 'aussen' ? AUSSEN : WEITERE.find((x) => x.id === id));
+const bereichVon = (id) => (id === 'innen' ? INNEN : id === 'aussen' ? AUSSEN : id === 'folie' ? FOLIE : WEITERE.find((x) => x.id === id));
 const gueltig = () => {
   if (jetzt === 'fahrzeug') return s.groesse != null;
-  if (jetzt === 'start') return !!s.start;
-  if (jetzt === 'mehr') return !selbst() || s.selbst.size > 0 || s.mehr.size > 0;
+  if (jetzt === 'start') return !!s.start && (!selbst() || (s.selbst.size > 0 && (!s.selbst.has('aufb') || !!s.aufb)));
+  if (jetzt === 'mehr') return true;
   const b = bereichVon(jetzt);
   if (b) return b.gruppen.every((g) => !(g.typ === 'eins' && g.pflicht && sichtbar(g)) || s.wahl[g.id]?.size) && (!b.gueltig || b.gueltig(s));
   return true;
@@ -860,11 +853,11 @@ form.addEventListener('change', (e) => {
     s.groesse = Number(t.value);
     fuss();
     form.querySelectorAll('.kf-size').forEach((l) => l.classList.toggle('is-picked', l.contains(t)));
-    setTimeout(() => { if (jetzt === 'fahrzeug') weiter(); }, 280);
     return;
   }
   if (t.name === 'start') { s.start = t.value; s.zugabe.clear(); return neuZeichnen(sel); }
-  if (t.name === 'selbst') { umschalten(s.selbst, t.value, t.checked); return neuZeichnen(sel); }
+  if (t.name === 'selbst') { umschalten(s.selbst, t.value, t.checked); s.zugabe.clear(); return neuZeichnen(sel); }
+  if (t.name === 'aufb') { s.aufb = t.value; s.zugabe.clear(); return neuZeichnen(sel); }
   if (t.name === 'mehr') { umschalten(s.mehr, t.value, t.checked); return neuZeichnen(sel); }
   if (t.name.startsWith('schmutz-')) { s.schmutz[t.name.slice(8)] = Number(t.value); return neuZeichnen(sel); }
   if (t.name === 'sitzart') { s.sitzArt = t.value; return neuZeichnen(sel); }
@@ -895,7 +888,7 @@ form.addEventListener('click', (e) => {
   if (pk) { s.start = pk.dataset.paket; s.zugabe.clear(); return neuZeichnen(); }
   if (e.target.closest('[data-drucken]')) return window.print();
   if (e.target.closest('[data-neu]')) {
-    Object.assign(s, { groesse: null, start: null, selbst: new Set(), mehr: new Set(), wahl: {}, zugabe: new Set(), schmutz: { innen: 0, aussen: 0 }, sitzArt: '', sitzAnzahl: 5, referenz: false });
+    Object.assign(s, { groesse: null, start: null, selbst: new Set(), aufb: '', mehr: new Set(), wahl: {}, zugabe: new Set(), schmutz: { innen: 0, aussen: 0 }, sitzArt: '', sitzAnzahl: 5, referenz: false });
     zeige('fahrzeug');
   }
 });
@@ -905,7 +898,7 @@ const hinweisFehlt = () => {
   let msg = form.querySelector('.kf-missing');
   if (!msg) { msg = el('p', { class: 'kf-missing', role: 'alert' }); form.append(msg); }
   msg.textContent = jetzt === 'fahrzeug' ? 'Bitte wählen Sie eine Fahrzeuggröße.'
-    : jetzt === 'start' ? 'Bitte wählen Sie ein Paket oder „Selbst zusammenstellen“.'
+    : jetzt === 'start' ? (selbst() ? (s.selbst.size ? 'Bitte wählen Sie: Innen und Außen, nur Innenraum oder nur Außen.' : 'Bitte wählen Sie Aufbereitung oder Folierung.') : 'Bitte wählen Sie ein Paket oder „Selbst zusammenstellen“.')
       : jetzt === 'mehr' ? 'Bitte wählen Sie mindestens eine Leistung, oder gehen Sie zurück und wählen Innenraum oder Außen.'
         : 'Bitte wählen Sie mindestens eine Leistung aus.';
 };
@@ -929,14 +922,14 @@ knopfZurueck.addEventListener('click', () => {
 });
 
 /* ---------- Prüfansicht für die Inhaber: konfigurator.html?preise ---------- */
-const QUELLE = { L: 'Lexware-Artikel', A: 'aus euren Angeboten', W: 'alte Website', V: 'Vorschlag, bitte prüfen', '': '' };
+const QUELLE = { J: 'von euch genannt', L: 'Lexware-Artikel', A: 'aus euren Angeboten', W: 'alte Website', V: 'Vorschlag, bitte prüfen', '': '' };
 if (params.has('preise')) {
   document.title = 'Preise prüfen | Konfigurator';
   const zelle = (p) => (typeof p === 'function' ? 'je nach Auswahl' : p == null ? 'auf Anfrage' : Array.isArray(p) ? p.map((x, i) => `${'KMOS'[i]} ${euro(x)}`).join('<br>') : euro(p));
   const tabelle = (titel, zeilen) => `<h3>${esc(titel)}</h3><table class="pricetable kf-admin num"><tbody>${zeilen.map(([n, sub, p, q]) => `<tr class="q-${q || 'x'}"><th scope="row">${esc(n)}${sub ? `<small>${esc(sub)}</small>` : ''}</th><td>${p}</td><td>${QUELLE[q || '']}</td></tr>`).join('')}</tbody></table>`;
   let html = '<h2 class="kf-q">Preise prüfen</h2><p class="kf-text">Nur für JD Brüder. K = Kleinwagen, M = Kompakt- und Mittelklasse, O = Oberklasse und Sportwagen, S = SUV, Van und Bus. Gelb markiert: Vorschläge, bitte prüfen. Ändern in <code>konfigurator.js</code> ganz oben.</p>';
   html += tabelle('Pakete', PAKETE.map((P) => [P.name, P.kurz, zelle(P.p), P.q]));
-  [INNEN, AUSSEN, ...WEITERE].forEach((b) => {
+  [INNEN, AUSSEN, FOLIE, ...WEITERE].forEach((b) => {
     html += tabelle(b.name, b.gruppen.flatMap((g) => (g.items || []).map((it) => [it.name, g.titel || '', zelle(it.p), it.q])));
   });
   html += tabelle('Sitze, je Sitz', SITZE.map((x) => [x.name, '', euro(x.p), x.q]));
