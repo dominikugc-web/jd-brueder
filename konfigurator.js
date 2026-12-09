@@ -435,7 +435,10 @@ const dreckSvg = (g) => {
 /* ---------- Hilfen ---------- */
 const params = new URLSearchParams(location.search);
 const startBereich = params.get('bereich');
-if (startBereich === 'interieur') { s.start = 'selbst'; s.selbst.add('interieur'); } else if (startBereich === 'ppf' || startBereich === 'folie') {
+// Direkt-Links von der Startseite: Bereich ist schon gewählt, nach dem Fahrzeug geht es gleich in den Bereich
+const AUFB_LINK = { 'innen-aussen': 'beides', innen: 'innen', aussen: 'aussen' };
+let direkt = ['innen-aussen', 'innen', 'aussen', 'folie', 'ppf', 'interieur'].includes(startBereich);
+if (AUFB_LINK[startBereich]) { s.start = 'selbst'; s.selbst.add('aufb'); s.aufb = AUFB_LINK[startBereich]; } else if (startBereich === 'interieur') { s.start = 'selbst'; s.selbst.add('interieur'); } else if (startBereich === 'ppf' || startBereich === 'folie') {
   s.start = 'selbst'; s.selbst.add('folie');
   if (startBereich === 'ppf') s.wahl['folie-art'] = new Set(['fa-ppf']);
 } else if (startBereich && WEITERE.some((b) => b.id === startBereich)) { s.mehr.add(startBereich); s.start = 'selbst'; }
@@ -928,6 +931,7 @@ form.addEventListener('click', (e) => {
   if (e.target.closest('[data-drucken]')) return window.print();
   if (e.target.closest('[data-neu]')) {
     Object.assign(s, { groesse: null, start: null, selbst: new Set(), aufb: '', mehr: new Set(), wahl: {}, zugabe: new Set(), schmutz: { innen: 0, aussen: 0 }, sitzArt: '', sitzAnzahl: 5, referenz: false });
+    direkt = false;
     zeige('fahrzeug');
   }
 });
@@ -952,7 +956,9 @@ function weiter() {
   }
   if (!gueltig()) return hinweisFehlt();
   const liste = schritte();
-  zeige(liste[liste.indexOf(jetzt) + 1]);
+  const sprung = direkt && jetzt === 'fahrzeug' ? 2 : 1;
+  direkt = false;
+  zeige(liste[liste.indexOf(jetzt) + sprung]);
 }
 knopfWeiter.addEventListener('click', weiter);
 knopfZurueck.addEventListener('click', () => {

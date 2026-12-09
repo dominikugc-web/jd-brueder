@@ -14,7 +14,7 @@
 <meta property="og:locale" content="de_DE">
 <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=20261125f">
+<link rel="stylesheet" href="style.css?v=20261209a">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -136,48 +136,41 @@ Regeln und Farben stehen in DESIGN.md.
     </div>
   </section>
 
-  <!-- Preisrechner: die Paketpreise liest main.js aus dem Fenster „Aufbereitung“. Zusatzleistungen und Größen-Aufschlag stehen hier als value. -->
+  <!-- Preise nach Bereichen: jeder Link öffnet den Konfigurator direkt im passenden Bereich (konfigurator.html?bereich=…).
+       Die „ab“-Preise sind die kleinsten Preise im Konfigurator (Kleinwagen, konfigurator.js); bei Preisänderungen dort hier mit anpassen. -->
   <section id="rechner" class="section" aria-labelledby="h-rechner">
     <div class="wrap">
       <div class="section-head">
         <h2 id="h-rechner">Was kostet’s <span class="accent">für Ihr Auto?</span></h2>
-        <p class="lead">Tippen Sie Auto und Paket an, dann sehen Sie den Richtpreis für die Aufbereitung.</p>
+        <p class="lead">Wählen Sie einen Bereich. Dann klicken Sie sich Schritt für Schritt zu Ihrem Richtpreis.</p>
       </div>
-      <form class="calc" data-calc>
-        <fieldset class="calc-group">
-          <legend>Ihr Auto</legend>
-          <div class="calc-seg">
-            <label class="calc-chip"><input type="radio" name="groesse" value="0" checked><span>Pkw</span></label>
-            <label class="calc-chip"><input type="radio" name="groesse" value="50"><span>SUV, Van oder Bus</span></label>
-          </div>
-        </fieldset>
-        <fieldset class="calc-group">
-          <legend>Paket</legend>
-          <div class="calc-pkgs" data-calc-pkgs></div>
-        </fieldset>
-        <fieldset class="calc-group" data-calc-extras hidden>
-          <legend>Dazu buchen</legend>
-          <div class="calc-seg">
-            <label class="calc-chip"><input type="checkbox" name="extra" value="105" data-name="Lederreinigung"><span>Lederreinigung <small>+ 105 €</small></span></label>
-            <label class="calc-chip"><input type="checkbox" name="extra" value="135" data-name="Polsterreinigung"><span>Polsterreinigung <small>+ 135 €</small></span></label>
-            <label class="calc-chip"><input type="checkbox" name="extra" value="75" data-name="Hundehaare entfernen"><span>Hundehaare <small>+ 75 €</small></span></label>
-          </div>
-        </fieldset>
-        <label class="calc-switch"><input type="checkbox" name="referenz"><span>Als Referenzauto <strong>20 % sparen</strong></span></label>
-        <div class="calc-result" aria-live="polite">
-          <p class="calc-label">Richtpreis inkl. MwSt.</p>
-          <p class="calc-price"><s class="num" data-calc-old hidden></s><span class="num" data-calc-price>ab 440 €</span></p>
-          <p class="calc-note" data-calc-note></p>
-          <div class="calc-inc" data-calc-inc></div>
-          <div class="calc-actions">
-            <a class="btn btn-gold" data-calc-wa href="https://wa.me/4926849572269" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 20.5l1.3-4A8.5 8.5 0 1 1 8 19.6z"/><path d="M9 9.2c0 3 2.8 5.8 5.8 5.8l1-1.6-2-1-1 1c-1-.4-1.8-1.2-2.2-2.2l1-1-1-2z"/></svg>Mit diesem Paket anfragen</a>
-            <button type="button" class="btn btn-line" data-sheet="sheet-aufbereitung">Alle Preise</button>
+      <div class="areas">
+        <div class="area">
+          <h3 class="area-title">Aufbereitung</h3>
+          <div class="area-links">
+            <a class="area-link" href="konfigurator.html?bereich=innen-aussen"><span><b>Innen und Außen</b><small>mit 10 % Kombi-Rabatt</small></span><span class="area-price num">ab 98 €</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></a>
+            <a class="area-link" href="konfigurator.html?bereich=innen"><span><b>Nur Innenraum</b><small>Saugen, Sitze, Polster, Leder</small></span><span class="area-price num">ab 49 €</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></a>
+            <a class="area-link" href="konfigurator.html?bereich=aussen"><span><b>Nur Außen</b><small>Wäsche, Politur, Versiegelung</small></span><span class="area-price num">ab 60 €</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></a>
           </div>
         </div>
-      </form>
-      <!-- Großer Konfigurator auf eigener Seite: alle Bereiche, Fahrzeuggrößen, Schmutzgrade, Anfrage per WhatsApp -->
-      <p class="lead" style="margin:1.5rem 0 .9rem">Mehr als ein Paket? Innenraum, Politur, Keramik, Felgen, Sitze, Interieur-Veredelung und Folierung stellen Sie im Konfigurator zusammen.</p>
-      <a class="btn btn-gold" href="konfigurator.html">Preis konfigurieren<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></a>
+        <div class="area">
+          <h3 class="area-title">Folierung</h3>
+          <div class="area-links">
+            <a class="area-link" href="konfigurator.html?bereich=folie"><span><b>Farbfolierung</b><small>Glänzend, matt oder satin</small></span><span class="area-price num">ab 1.890 €</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></a>
+            <a class="area-link" href="konfigurator.html?bereich=ppf"><span><b>Steinschlag&shy;schutzfolie</b><small>PPF: Front oder komplett</small></span><span class="area-price num">ab 990 €</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></a>
+          </div>
+        </div>
+        <div class="area">
+          <h3 class="area-title">Veredelung</h3>
+          <div class="area-links">
+            <a class="area-link" href="konfigurator.html?bereich=interieur"><span><b>Interieur-Veredelung</b><small>Sternenhimmel, Ambientelicht, Zierleisten</small></span><span class="area-price num">ab 250 €</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></a>
+          </div>
+        </div>
+      </div>
+      <div class="area-actions">
+        <a class="btn btn-gold" href="konfigurator.html">Preis konfigurieren<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></a>
+        <button type="button" class="btn btn-line" data-sheet="sheet-aufbereitung">Pakete und alle Preise</button>
+      </div>
     </div>
   </section>
 
