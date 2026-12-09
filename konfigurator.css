@@ -206,7 +206,7 @@
 /* Prüfansicht ?preise */
 .kf-form h3 { margin: 2rem 0 .6rem; }
 .kf-admin td:last-child { color: var(--text-2); font-weight: 400; font-size: .85rem; white-space: normal; }
-.kf-admin tr.q-V td:last-child { color: #e8b36a; font-weight: 600; }
+.kf-admin tr.q-V td:last-child, .kf-admin tr.q-JV td:last-child { color: #e8b36a; font-weight: 600; }
 .kf-admin td { white-space: nowrap; }
 .kf-admin th { overflow-wrap: anywhere; }
 
