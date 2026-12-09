@@ -123,7 +123,8 @@ document.querySelectorAll('[data-story]').forEach((story) => {
 const rechner = document.querySelector('[data-calc]');
 if (rechner) {
   const euro = (n) => 'ab ' + Math.round(n).toLocaleString('de-DE') + ' €';
-  const pakete = [...document.querySelectorAll('#sheet-aufbereitung details.pkg')].map((d) => ({
+  // Pakete mit data-ohne-rechner stehen nur unter „Alle Preise“, nicht im Rechner
+  const pakete = [...document.querySelectorAll('#sheet-aufbereitung details.pkg:not([data-ohne-rechner])')].map((d) => ({
     name: d.querySelector('.pkg-title').textContent.trim(),
     preis: parseInt(d.querySelector('.pkg-price .accent').textContent.replace(/\D/g, ''), 10),
     dazu: d.querySelector('.inherit')?.textContent.trim() || '',
