@@ -148,8 +148,10 @@ const AUSSEN = {
   gruppen: [
     { id: 'aussen-paket', typ: 'paket', bereich: 'aussen', zeig: () => !!paket() },
     {
-      id: 'waesche', typ: 'eins', pflicht: true, zeig: selbst, titel: 'Wäsche', schmutz: 'aussen', items: [
-        { id: 'hw', name: 'Einfache Handwäsche', info: 'Vorwäsche mit Schaum, Handwäsche, Felgen von außen, trocknen', p: [55, 65, 70, 80], q: 'JV', braucht: () => (politurAb(1)() ? '' : 'Für eine Politur ist die intensive Wäsche nötig') },
+      id: 'waesche', typ: 'eins', pflicht: true, zeig: selbst, titel: 'Wäsche', schmutz: 'aussen',
+      text: 'Vor einer Politur reicht die einfache Handwäsche, wenn das Auto nicht stark verschmutzt ist.',
+      items: [
+        { id: 'hw', name: 'Einfache Handwäsche', info: 'Vorwäsche mit Schaum, Handwäsche, Felgen von außen, trocknen', p: [55, 65, 70, 80], q: 'JV', braucht: () => (!politurAb(1)() && s.schmutz.aussen === 2 ? 'Bei sehr dreckigem Auto ist vor der Politur die intensive Wäsche nötig' : '') },
         { id: 'hw3', name: 'Intensive Handwäsche', info: '3-Eimer-Methode mit Reinigungsknete, Teer und Insektenreste weg', p: [110, 130, 145, 155], q: 'JV' },
         { id: 'hwf', name: 'Intensive Handwäsche mit Flugrostentfernung', info: 'Pflicht, wenn der Lack Flugrost hat und poliert werden soll', p: [150, 175, 195, 210], q: 'JV' },
       ],
@@ -176,7 +178,7 @@ const AUSSEN = {
         { id: 'vker', name: 'Keramikversiegelung', info: 'Labocosmetica, hält bis zu 4 Jahre', p: [690, 770, 890, 890], q: 'JV', braucht: politurAb(2) },
       ],
     },
-    { id: 'schmutz-aussen', typ: 'schmutz', bereich: 'aussen', titel: 'Wie dreckig ist das Auto außen?', text: 'Gilt für die Wäsche. Politur und Versiegelung hängen vom Lackzustand ab, nicht vom Dreck.' },
+    { id: 'schmutz-aussen', typ: 'schmutz', bereich: 'aussen', titel: 'Wie dreckig ist das Auto außen?', text: 'Gilt für die Wäsche. Politur und Versiegelung hängen vom Lackzustand ab, nicht vom Dreck. Bei Stufe 3 ist vor einer Politur die intensive Wäsche nötig.' },
     {
       id: 'aussen-plus', typ: 'mehr', titel: 'Dazu buchen', items: [
         { id: 'scheiben', name: 'Scheiben putzen, innen und außen', p: 30, q: 'J', inkl: () => !!paket() },
