@@ -48,11 +48,11 @@ const SCHMUTZ = {
 
 // Polster- und Sitzaufbereitung: Preis je Sitz
 const SITZE = [
-  { id: 'stoff', name: 'Stoffsitze shampoonieren', kurz: 'Stoffsitze', p: 50, q: 'J' },
-  { id: 'teilleder', name: 'Teilledersitze reinigen', kurz: 'Teilledersitze', p: 60, q: 'J' },
-  { id: 'leder', name: 'Ledersitze reinigen', kurz: 'Ledersitze', p: 50, q: 'J' },
-  { id: 'lederpflege', name: 'Ledersitze reinigen und pflegen', kurz: 'Ledersitze mit Pflege', p: 55, q: 'J' },
-  { id: 'alcantara', name: 'Alcantara-Sitze reinigen', kurz: 'Alcantara-Sitze', p: 60, q: 'J' },
+  { id: 'stoff', name: 'Stoffsitze shampoonieren', kurz: 'Stoffsitze', p: 25, q: 'J' },
+  { id: 'teilleder', name: 'Teilledersitze reinigen', kurz: 'Teilledersitze', p: 30, q: 'J' },
+  { id: 'leder', name: 'Ledersitze reinigen', kurz: 'Ledersitze', p: 25, q: 'J' },
+  { id: 'lederpflege', name: 'Ledersitze reinigen und pflegen', kurz: 'Ledersitze mit Pflege', p: 27.5, q: 'J' },
+  { id: 'alcantara', name: 'Alcantara-Sitze reinigen', kurz: 'Alcantara-Sitze', p: 30, q: 'J' },
 ];
 
 // Die drei Pakete. anteil = Reinigungsanteil, auf den der Verschmutzungs-Aufschlag gerechnet wird.
@@ -493,6 +493,8 @@ let direkt = ['innen-aussen', 'innen', 'aussen', 'folie', 'ppf', 'interieur'].in
 if (AUFB_LINK[startBereich]) { s.start = 'selbst'; s.selbst.add('aufb'); s.aufb = AUFB_LINK[startBereich]; } else if (startBereich === 'interieur') { s.start = 'selbst'; s.selbst.add('interieur'); } else if (startBereich === 'ppf' || startBereich === 'folie') { s.start = 'selbst'; s.selbst.add(startBereich); } else if (startBereich && WEITERE.some((b) => b.id === startBereich)) { s.mehr.add(startBereich); s.start = 'selbst'; }
 
 const euro = (n) => Math.round(n).toLocaleString('de-DE') + ' €';
+// Preis je Sitz mit Cent, falls nötig (z. B. 27,50 €)
+const euroSitz = (n) => (n % 1 ? n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €' : euro(n));
 const wert = (p) => (Array.isArray(p) ? p[s.groesse ?? 1] : p);
 const KERN = [INNEN, AUSSEN, FOLIE, PPF, INTERIEUR];
 const alleGruppen = () => [...KERN, ...WEITERE].flatMap((b) => b.gruppen);
@@ -566,7 +568,7 @@ const rechnung = () => {
       if (P?.leder && LEDER.includes(st.id)) add('Innenraum', `${st.kurz}, ${s.sitzAnzahl} Sitze, im Paket enthalten`, 0);
       else {
         const p = Math.round(st.p * s.sitzAnzahl);
-        add('Innenraum', `${st.name}, ${s.sitzAnzahl} ${s.sitzAnzahl === 1 ? 'Sitz' : 'Sitze'} à ${euro(st.p)}`, p);
+        add('Innenraum', `${st.name}, ${s.sitzAnzahl} ${s.sitzAnzahl === 1 ? 'Sitz' : 'Sitze'} à ${euroSitz(st.p)}`, p);
         basis.innen += p;
       }
       if (LEDER.includes(st.id)) {
@@ -743,7 +745,7 @@ const renderGruppe = (g) => {
     SITZE.forEach((x) => {
       const drin = P?.leder && LEDER.includes(x.id);
       const l = el('label', { class: 'kf-opt' });
-      l.innerHTML = `<input type="radio" name="sitzart" value="${x.id}" ${s.sitzArt === x.id ? 'checked' : ''}><span class="kf-opt-box"><span class="kf-opt-main"><b>${esc(x.name)}</b>${drin ? '<em>im Paket enthalten</em>' : ''}</span><span class="kf-opt-price num">${drin ? '' : `ab ${euro(x.p)} je Sitz`}</span></span>`;
+      l.innerHTML = `<input type="radio" name="sitzart" value="${x.id}" ${s.sitzArt === x.id ? 'checked' : ''}><span class="kf-opt-box"><span class="kf-opt-main"><b>${esc(x.name)}</b>${drin ? '<em>im Paket enthalten</em>' : ''}</span><span class="kf-opt-price num">${drin ? '' : `ab ${euroSitz(x.p)} je Sitz`}</span></span>`;
       box.append(l);
     });
     fs.append(box);
@@ -1028,7 +1030,7 @@ if (params.has('preise')) {
   [INNEN, AUSSEN, FOLIE, PPF, INTERIEUR, ...WEITERE].forEach((b) => {
     html += tabelle(b.name, b.gruppen.flatMap((g) => (g.items || []).map((it) => [it.name, g.titel || '', zelle(it.p), it.q])));
   });
-  html += tabelle('Sitze, je Sitz', SITZE.map((x) => [x.name, '', euro(x.p), x.q]));
+  html += tabelle('Sitze, je Sitz', SITZE.map((x) => [x.name, '', euroSitz(x.p), x.q]));
   html += tabelle('Verschmutzung, Aufschlag', ['innen', 'aussen'].flatMap((k) => SCHMUTZ[k].map((x, i) => [`${k === 'innen' ? 'Innen' : 'Außen'} ${i + 1} · ${x.name}`, x.text, x.faktor > 1 ? '+ ' + Math.round((x.faktor - 1) * 100) + ' %' : '–', i ? 'V' : ''])));
   html += tabelle('PPF: Aufschlag je Folienart (Lexware-Preise = Hochglanz)', [['Hochglanz', '', '–', 'L'], ['Matt', '', '+ ' + Math.round((PPF_AUFSCHLAG['pa-matt'] - 1) * 100) + ' %', 'V'], ['Eingefärbte PPF', '', '+ ' + Math.round((PPF_AUFSCHLAG['pa-farbe'] - 1) * 100) + ' %', 'V']]);
   html += tabelle('Rabatte', [['Kombi-Rabatt Innen + Außen (selbst zusammengestellt)', '', Math.round(RABATT.kombi * 100) + ' %', 'V'], ['Zugabe: Außenwäsche zu Innen oder Saugen zu Außen', '', Math.round(RABATT.zugabe * 100) + ' %', 'V'], ['Referenzauto', 'statt der anderen Rabatte', Math.round(RABATT.referenz * 100) + ' %', 'W']]);
