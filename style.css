@@ -245,6 +245,7 @@ p { margin: 0 0 1em; max-width: 62ch; }
 @media (max-width: 639px) {
   .work .compare { margin-inline: calc(-1 * var(--gutter)); }
   .work .compare .compare-frame { border-radius: 0; border-inline: 0; max-height: 82svh; }
+  .work .compare .compare-duo { border-radius: 0; border-inline: 0; }
   .work .compare figcaption { padding-inline: var(--gutter); }
 }
 @media (min-width: 900px) { .work { grid-template-columns: minmax(0, 30rem) 1fr; gap: 2rem; } }
@@ -609,6 +610,12 @@ details:not([open])::details-content { block-size: 0; }
 /* drei weitere Vergleiche im Querformat */
 .work-more { margin-top: 2rem; }
 .work-more .compare-frame { aspect-ratio: 4 / 3; }
+/* Vorher und Nachher nebeneinander, wenn die Fotos nicht aus demselben Blickwinkel sind */
+.compare-duo {
+  position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 2px; aspect-ratio: 4 / 3; overflow: hidden;
+  border: 1px solid var(--line); border-radius: var(--radius); background: var(--gold);
+}
+.compare-duo img { width: 100%; height: 100%; min-height: 0; object-fit: cover; }
 @media (min-width: 900px) { .work.work-more { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; } }
 
 /* Bilder bei der Arbeit */
