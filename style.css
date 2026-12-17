@@ -443,6 +443,8 @@ dialog.sheet::backdrop { background: rgb(0 0 0 / .72); }
 .sheet-close svg { width: 1rem; height: 1rem; }
 .sheet-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: .25rem var(--gutter) 1.75rem; }
 .sheet-img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius); margin-bottom: 1.1rem; }
+.sheet-imgs { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-bottom: 1.1rem; }
+.sheet-imgs .sheet-img { aspect-ratio: 4 / 3; margin-bottom: 0; }
 .sheet-body > .lead { margin-bottom: .6rem; color: var(--text); }
 .sheet-foot {
   flex: none; display: flex; gap: .6rem;
@@ -603,6 +605,11 @@ details:not([open])::details-content { block-size: 0; }
 }
 .compare-tag.before { left: .7rem; }
 .compare-tag.after-tag { right: .7rem; }
+
+/* drei weitere Vergleiche im Querformat */
+.work-more { margin-top: 2rem; }
+.work-more .compare-frame { aspect-ratio: 4 / 3; }
+@media (min-width: 900px) { .work.work-more { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; } }
 
 .gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
 @media (min-width: 900px) { .gallery { gap: 1rem; } }
