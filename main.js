@@ -92,6 +92,30 @@ if (film && !ruhig && !navigator.connection?.saveData) {
   });
 }
 
+// Kurzfilme „Bei der Arbeit“: laden und laufen erst, wenn sie zu sehen sind. Wer selbst anhält, dem startet nichts von allein
+document.querySelectorAll('[data-film]').forEach((box) => {
+  const clip = box.querySelector('video');
+  const knopf = box.querySelector('button');
+  const name = knopf.getAttribute('aria-label').split(': ')[1];
+  let vonAllein = !ruhig && !navigator.connection?.saveData;
+  const stand = () => {
+    knopf.classList.toggle('is-paused', clip.paused);
+    knopf.setAttribute('aria-label', (clip.paused ? 'Video abspielen: ' : 'Video anhalten: ') + name);
+  };
+  clip.addEventListener('playing', () => clip.classList.add('is-on'));
+  clip.addEventListener('play', stand);
+  clip.addEventListener('pause', stand);
+  knopf.addEventListener('click', () => {
+    vonAllein = clip.paused;
+    clip.paused ? clip.play().catch(() => {}) : clip.pause();
+  });
+  if (!('IntersectionObserver' in window)) return;
+  new IntersectionObserver(([e]) => {
+    if (!e.isIntersecting) clip.pause();
+    else if (vonAllein) clip.play().catch(() => {});
+  }, { threshold: .35 }).observe(box);
+});
+
 // So läuft's: das Bild bleibt stehen und wechselt mit dem Schritt, der gerade auf Höhe der Lesemarke ist
 document.querySelectorAll('[data-story]').forEach((story) => {
   const bilder = [...story.querySelectorAll('.story-stage img')];
