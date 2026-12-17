@@ -246,7 +246,6 @@ p { margin: 0 0 1em; max-width: 62ch; }
   .work .compare { margin-inline: calc(-1 * var(--gutter)); }
   .work .compare .compare-frame { border-radius: 0; border-inline: 0; max-height: 82svh; }
   .work .compare .compare-duo { border-radius: 0; border-inline: 0; }
-  .work .compare figcaption { padding-inline: var(--gutter); }
 }
 @media (min-width: 900px) { .work { grid-template-columns: minmax(0, 30rem) 1fr; gap: 2rem; } }
 .compare-hint {
@@ -582,8 +581,14 @@ details:not([open])::details-content { block-size: 0; }
 .work { display: grid; gap: 1.25rem; }
 @media (min-width: 900px) { .work { grid-template-columns: minmax(0, 24rem) 1fr; gap: 1.5rem; align-items: start; } }
 .work figure { margin: 0; }
-.work figcaption { margin-top: .7rem; color: var(--text-2); font-size: .95rem; }
-.work figcaption strong { color: var(--text); font-weight: 600; }
+.work-links { display: grid; gap: 1.25rem; }
+@media (min-width: 900px) {
+  /* Zwei Regler links sind zusammen genau so hoch wie die Fotos daneben */
+  .work:not(.work-more) { align-items: stretch; }
+  .work-links { grid-template-rows: 5fr 3fr; }
+  .work-links .compare-frame { height: 100%; max-height: none; aspect-ratio: auto; }
+}
+@media (max-width: 899px) { .work-links .compare + .compare .compare-frame { aspect-ratio: 4 / 3; } }
 .compare-frame {
   position: relative; overflow: hidden; aspect-ratio: 4 / 5; width: 100%; max-height: 80vh;
   border-radius: var(--radius); border: 1px solid var(--line); --pos: 50%; user-select: none; touch-action: pan-y; background: var(--panel);
@@ -608,7 +613,7 @@ details:not([open])::details-content { block-size: 0; }
 .compare-tag.after-tag { right: .7rem; }
 
 /* drei weitere Vergleiche im Querformat */
-.work-more { margin-top: 2rem; }
+.work-more { margin-top: 1.25rem; }
 .work-more .compare-frame { aspect-ratio: 4 / 3; }
 /* Vorher und Nachher nebeneinander, wenn die Fotos nicht aus demselben Blickwinkel sind */
 .compare-duo {
@@ -616,11 +621,9 @@ details:not([open])::details-content { block-size: 0; }
   border: 1px solid var(--line); border-radius: var(--radius); background: var(--gold);
 }
 .compare-duo img { width: 100%; height: 100%; min-height: 0; object-fit: cover; }
-@media (min-width: 900px) { .work.work-more { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; } }
+@media (min-width: 900px) { .work.work-more { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; } }
 
 /* Bilder bei der Arbeit */
-.work-titel { margin: 2.5rem 0 0; }
-.work-titel + .work-more { margin-top: 1rem; }
 .work-bild { display: block; aspect-ratio: 4 / 3; overflow: hidden; border-radius: var(--radius); border: 1px solid var(--line); }
 .work-bild { position: relative; }
 .work-bild img, .work-bild video { width: 100%; height: 100%; object-fit: cover; }
@@ -629,8 +632,7 @@ details:not([open])::details-content { block-size: 0; }
 .work-bild .hero-pause { top: auto; right: .4rem; bottom: .4rem; width: 2rem; height: 2rem; }
 .work-bild .hero-pause svg { width: .7rem; height: .7rem; }
 @media (max-width: 639px) {
-  .work-filme { grid-template-columns: 1fr 1fr; gap: 1.5rem .75rem; }
-  .work-filme figcaption { font-size: .875rem; }
+  .work-filme { grid-template-columns: 1fr 1fr; gap: .75rem; }
 }
 
 /* Galerie zum Durchwischen */
@@ -656,12 +658,10 @@ details:not([open])::details-content { block-size: 0; }
 @media (min-width: 900px) { .gallery { gap: 1rem; } }
 .gallery a { display: block; aspect-ratio: 1; overflow: hidden; border-radius: 10px; border: 1px solid var(--line); }
 .gallery img { width: 100%; height: 100%; object-fit: cover; }
-.insta { margin: 1.25rem 0 0; color: var(--text-2); }
 
 dialog.lightbox { border: 0; padding: 0; background: transparent; max-width: 94vw; max-height: 92vh; overflow: visible; }
 dialog.lightbox::backdrop { background: rgb(0 0 0 / .92); }
 dialog.lightbox img { max-width: 94vw; max-height: 80vh; width: auto; height: auto; border-radius: var(--radius); }
-dialog.lightbox p { color: var(--text-2); margin: .6rem 0 0; }
 dialog.lightbox button {
   position: fixed; top: 1rem; right: 1rem; width: 3rem; height: 3rem; border-radius: 50%; border: 0;
   background: var(--white); color: var(--black); cursor: pointer; display: grid; place-items: center;

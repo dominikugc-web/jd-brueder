@@ -403,9 +403,7 @@ document.querySelectorAll('[data-gallery]').forEach((g) => g.addEventListener('c
   const img = new Image();
   img.src = link.href;
   img.alt = thumb.alt;
-  const cap = document.createElement('p');
-  cap.textContent = thumb.alt;
-  fig.replaceChildren(img, cap);
+  fig.replaceChildren(img);
   box.showModal();
 }));
 
