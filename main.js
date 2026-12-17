@@ -371,7 +371,7 @@ if (!ruhig && 'IntersectionObserver' in window) {
 // Galerie: Bild groß öffnen
 const box = document.querySelector('dialog.lightbox');
 const fig = box?.querySelector('figure');
-document.querySelector('[data-gallery]')?.addEventListener('click', (e) => {
+document.querySelectorAll('[data-gallery]').forEach((g) => g.addEventListener('click', (e) => {
   const link = e.target.closest('a');
   if (!link || !box?.showModal) return;
   e.preventDefault();
@@ -383,7 +383,13 @@ document.querySelector('[data-gallery]')?.addEventListener('click', (e) => {
   cap.textContent = thumb.alt;
   fig.replaceChildren(img, cap);
   box.showModal();
-});
+}));
+
+// Galerie: mit den Pfeilen weiterblättern
+document.querySelectorAll('[data-strip]').forEach((knopf) => knopf.addEventListener('click', () => {
+  const reihe = document.querySelector('.strip');
+  reihe.scrollBy({ left: knopf.dataset.strip * reihe.clientWidth * .7, behavior: ruhig ? 'auto' : 'smooth' });
+}));
 
 // Runder WhatsApp-Knopf: erscheint, sobald die Knöpfe im Kopfbereich aus dem Bild sind
 const fab = document.querySelector('.fab');
