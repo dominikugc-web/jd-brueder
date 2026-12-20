@@ -738,6 +738,14 @@ dialog.lightbox button svg { width: 1.2rem; height: 1.2rem; }
 .legal p { color: var(--text-2); max-width: 70ch; }
 .legal strong { color: var(--text); }
 
+/* ---------- Leistungen: einfache Liste ohne Preise ---------- */
+.services { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem 1.2rem; }
+.services h3 { margin: 0 0 .7rem; color: var(--gold); font-size: 1.1rem; font-weight: 600; }
+.services ul + h3 { margin-top: 1.6rem; }
+.services ul { margin: 0; padding: 0; list-style: none; display: grid; gap: .5rem; }
+.services li { line-height: 1.35; }
+@media (min-width: 900px) { .services { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2rem; } }
+
 /* ---------- Preise nach Bereichen (Startseite #rechner): Links in den Konfigurator ---------- */
 .areas { display: grid; gap: 1rem; }
 .area { padding: clamp(1rem, 4vw, 1.5rem); border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
@@ -748,6 +756,7 @@ dialog.lightbox button svg { width: 1.2rem; height: 1.2rem; }
   border: 1px solid var(--line); border-radius: 12px; background: var(--black); color: var(--text); text-decoration: none;
   transition: border-color .2s var(--ease), background-color .2s var(--ease);
 }
+button.area-link { width: 100%; font: inherit; text-align: left; cursor: pointer; }
 .area-link > span:first-child { display: grid; gap: .1rem; min-width: 0; }
 .area-link b { font-weight: 600; line-height: 1.25; hyphens: auto; overflow-wrap: break-word; }
 .area-link small { color: var(--text-2); font-size: .85rem; line-height: 1.35; }

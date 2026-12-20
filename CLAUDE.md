@@ -25,7 +25,7 @@ Wer `style.css` oder `main.js` ändert, zählt die Versionsnummer `?v=…` dahin
 
 ## Preise
 
-Preise stehen in den Fenstern der Kacheln, als „ab“-Preis auf den Kacheln und in der Beschreibung für Google („Pakete ab …“, `<meta name="description">`). Der Preisrechner (`#rechner`) liest die Paketpreise selbst aus dem Fenster „Aufbereitung“. Nur die Zusatzleistungen (Leder, Polster, Hundehaare) und der Aufschlag für SUV, Van oder Bus stehen im Rechner als `value` und müssen bei Änderung dort mit angepasst werden.
+Die gültigen Preise stehen in `konfigurator.js` (Preis-Konfigurator). Die Startseite listet die Leistungen (`#leistungen`) bewusst ohne Preise auf, der Bereich „Was kostet’s“ (`#rechner`) führt in den Konfigurator. Die früheren vier Kacheln mit „ab“-Preisen sind seit 20.12.2026 weg. Ihre Fenster Aufbereitung, Folie und Veredelung stehen noch unverlinkt in `index.html`, weil das Fenster „Referenzauto“ daraus Leistungen und Preise liest.
 
 ## Nicht anfassen ohne Rücksprache mit Dominik
 

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>JD Brüder | Fahrzeugaufbereitung in Puderbach, Westerwald</title>
-<meta name="description" content="Fahrzeugaufbereitung, Folie, Veredelung und Trockeneisreinigung von den Brüdern Jonathan und David Apelt in Puderbach im Westerwald. Pakete ab 60 €. Anfrage per WhatsApp oder Telefon.">
+<meta name="description" content="Fahrzeugaufbereitung, Folie, Veredelung und Trockeneisreinigung von den Brüdern Jonathan und David Apelt in Puderbach im Westerwald. Richtpreis online zusammenstellen. Anfrage per WhatsApp oder Telefon.">
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="img/logo/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="img/logo/apple-touch-icon.png">
@@ -14,7 +14,7 @@
 <meta property="og:locale" content="de_DE">
 <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=20261217e">
+<link rel="stylesheet" href="style.css?v=20261220b">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -32,8 +32,8 @@
 </head>
 <body>
 <!--
-AUFBAU: Zuerst fürs Handy. Kopfbild (Foto aus unserer Halle) > vier feste Kacheln > Vorher/Nachher > Ablauf > Über uns und Fragen > Kontakt.
-KACHELN: Ein Tipp öffnet ein Fenster von unten mit Foto, zwei Sätzen, Preisen und WhatsApp-Knopf. So bleibt die Startseite kurz.
+AUFBAU: Zuerst fürs Handy. Kopfbild (Foto aus unserer Halle) > Liste der Leistungen ohne Preise > Bereiche mit Links in den Preis-Konfigurator > Vorher/Nachher > Ablauf > Über uns und Fragen > Kontakt.
+FENSTER: Aufbereitung, Folie und Veredelung sind auf der Seite nicht mehr verlinkt. Das Fenster Referenzauto liest daraus noch Leistungen und Preise, deshalb nicht löschen.
 BILDER: Alle Fotos stammen aus der Werkstatt. Das Kopfbild wurde nachbearbeitet (aufgeräumt und geschärft, im Impressum genannt).
 KONTAKT: Runder WhatsApp-Knopf unten rechts, sobald die Knöpfe im Kopfbereich aus dem Bild sind.
 FORMULAR: Fenster #sheet-anfrage, gleiche Fragen wie das Meta-Formular plus E-Mail, landet in JD Vertrieb (Tabelle „Website-Anfragen“).
@@ -50,7 +50,7 @@ Regeln und Farben stehen in DESIGN.md.
         Menü
       </button>
       <ul id="site-menu" class="site-menu" popover="auto">
-        <li><a href="#leistungen">Leistungen und Preise</a></li>
+        <li><a href="#leistungen">Leistungen</a></li>
         <li><a href="konfigurator.html">Preis-Konfigurator</a></li>
         <li><a href="#gutscheine">Gutscheine</a></li>
         <li><a href="#arbeiten">Vorher/Nachher</a></li>
@@ -96,42 +96,54 @@ Regeln und Farben stehen in DESIGN.md.
     </aside>
   </section>
 
-  <!-- Leistungen: vier feste Kacheln -->
+  <!-- Leistungen: einfache Liste, bewusst ohne Preise (Preise nur im Konfigurator) -->
   <section id="leistungen" class="section" aria-labelledby="h-leistungen">
     <div class="wrap" id="inhalt">
       <div class="section-head">
-        <h2 id="h-leistungen">Was wir machen <span class="accent">für Ihr Auto</span></h2>
-        <p class="lead">Tippen Sie auf einen Bereich. Dann sehen Sie Details und Preise.</p>
+        <h2 id="h-leistungen">Unsere <span class="accent">Leistungen</span></h2>
       </div>
-      <div class="tiles">
-        <button class="tile" type="button" data-sheet="sheet-aufbereitung">
-          <img src="img/w/polieren-s.webp" alt="" loading="lazy">
-          <span class="tile-more" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg></span>
-          <span class="tile-name">Aufbereitung</span>
-          <span class="tile-price num">ab 60 €</span>
-          <span class="sr">, Details und Preise öffnen</span>
-        </button>
-        <button class="tile" type="button" data-sheet="sheet-folie">
-          <img src="img/w/folieren-scheinwerfer-s.webp" alt="" loading="lazy">
-          <span class="tile-more" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg></span>
-          <span class="tile-name">Folie</span>
-          <span class="tile-price num">ab 129 €</span>
-          <span class="sr">, Details und Preise öffnen</span>
-        </button>
-        <button class="tile" type="button" data-sheet="sheet-veredelung">
-          <img src="img/w/ambiente-mittelkonsole-s.webp" alt="" loading="lazy">
-          <span class="tile-more" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg></span>
-          <span class="tile-name">Veredelung</span>
-          <span class="tile-price num">ab 250 €</span>
-          <span class="sr">, Details und Preise öffnen</span>
-        </button>
-        <button class="tile" type="button" data-sheet="sheet-eis">
-          <span class="tile-art"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5v19M3.8 7.25l16.4 9.5M3.8 16.75l16.4-9.5"/><path d="M9.8 4.2 12 6.4l2.2-2.2M9.8 19.8 12 17.6l2.2 2.2M4.2 10.9l3-.8-.8-3M19.8 13.1l-3 .8.8 3M4.2 13.1l3 .8-.8 3M19.8 10.9l-3-.8.8-3"/></svg></span>
-          <span class="tile-more" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg></span>
-          <span class="tile-name">Trockeneis</span>
-          <span class="tile-price num">auf Anfrage</span>
-          <span class="sr">, Details und Preise öffnen</span>
-        </button>
+      <div class="services">
+        <div>
+          <h3>Innenraum</h3>
+          <ul>
+            <li>Innenreinigung</li>
+            <li>Stoffsitze shampoonieren</li>
+            <li>Leder und Alcantara reinigen</li>
+            <li>Ozon gegen Gerüche</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Außen</h3>
+          <ul>
+            <li>Handwäsche</li>
+            <li>Politur</li>
+            <li>Wachs und Keramik&shy;versiegelung</li>
+            <li>Felgen</li>
+            <li>Cabrio-Verdeck</li>
+            <li>Motorwäsche</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Folierung</h3>
+          <ul>
+            <li>Vollfolierung</li>
+            <li>Teilfolierung</li>
+            <li>Chrome Delete</li>
+            <li>Steinschlag&shy;schutzfolie</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Veredelung</h3>
+          <ul>
+            <li>Sternenhimmel</li>
+            <li>Ambiente&shy;beleuchtung</li>
+            <li>Zierleisten folieren</li>
+          </ul>
+          <h3>Trockeneis</h3>
+          <ul>
+            <li>Trockeneis&shy;reinigung</li>
+          </ul>
+        </div>
       </div>
     </div>
   </section>
@@ -161,15 +173,15 @@ Regeln und Farben stehen in DESIGN.md.
           </div>
         </div>
         <div class="area">
-          <h3 class="area-title">Veredelung</h3>
+          <h3 class="area-title">Veredelung und Trockeneis</h3>
           <div class="area-links">
             <a class="area-link" href="konfigurator.html?bereich=interieur"><span><b>Interieur-Veredelung</b><small>Sternenhimmel, Ambientelicht, Zierleisten</small></span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></a>
+            <button class="area-link" type="button" data-sheet="sheet-eis"><span><b>Trockeneisreinigung</b><small>Preis auf Anfrage</small></span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></button>
           </div>
         </div>
       </div>
       <div class="area-actions">
         <a class="btn btn-gold" href="konfigurator.html">Preis konfigurieren<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></a>
-        <button type="button" class="btn btn-line" data-sheet="sheet-aufbereitung">Pakete und alle Preise</button>
       </div>
     </div>
   </section>
