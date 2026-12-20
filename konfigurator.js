@@ -1,9 +1,10 @@
 'use strict';
 /* Preis-Konfigurator JD Brüder
    ------------------------------------------------------------------
-   Ablauf: Fahrzeug → Paket oder selbst zusammenstellen (Aufbereitung: Innen und/oder Außen, Folierung) → Noch etwas dazu? → Angebot → WhatsApp.
+   Ablauf: Fahrzeug → EIN Bereich (Aufbereitung, Interieur-Veredelung, Folierung oder Steinschlagschutzfolie) → nur die Schritte dieses Bereichs → Angebot mit Vorschlägen zum Dazunehmen → WhatsApp.
+   Wer einen Vorschlag antippt, geht nur durch diesen einen Schritt und ist dann wieder beim Angebot.
 
-   ALLE PREISE STEHEN HIER OBEN (PAKETE, SITZE, SCHMUTZ, RABATT, INNEN, AUSSEN, FOLIE, WEITERE). Brutto inkl. MwSt., immer „ab“.
+   ALLE PREISE STEHEN HIER OBEN (SITZE, SCHMUTZ, RABATT, INNEN, AUSSEN, FOLIE, WEITERE). Brutto inkl. MwSt., immer „ab“.
    p: 440                 = ein Preis für alle Fahrzeuggrößen
    p: [60, 85, 85, 95]    = [Kleinwagen, Kompakt/Mittelklasse, Oberklasse/Sportwagen, SUV/Van/Bus]
    p: null                = „auf Anfrage“ (wird nicht mitgerechnet)
@@ -25,10 +26,8 @@ const GROESSEN = [
   { name: 'SUV, Van und Bus', bsp: 'z. B. VW Tiguan, BMW X5, VW Touran', bild: 'suv' },
 ];
 
-// Rabatte. Sie werden nicht addiert: Mit Referenzauto gilt nur der Referenzauto-Rabatt.
+// Einziger Rabatt. Kombi-Rabatte und Pakete gibt es nicht mehr (Wunsch von David, 20.12.2026).
 const RABATT = {
-  kombi: 0.10,     // Selbst zusammengestellt, Innen UND Außen gewählt: 10 % auf Innen und Außen        q: V
-  zugabe: 0.20,    // Nur Innen gewählt → Außenwäsche 20 % günstiger, nur Außen gewählt → Saugen 20 % günstiger  q: V
   referenz: 0.20,  // Referenzauto (Aktion auf der Startseite)
 };
 
@@ -55,46 +54,15 @@ const SITZE = [
   { id: 'alcantara', name: 'Alcantara-Sitze reinigen', kurz: 'Alcantara-Sitze', p: 30, q: 'J' },
 ];
 
-// Die drei Pakete. anteil = Reinigungsanteil, auf den der Verschmutzungs-Aufschlag gerechnet wird.
-const PAKETE = [
-  {
-    id: 'p1', name: 'Innenraum', kurz: 'Nur innen, gründlich mit Trockeneis', dauer: 'ca. 3 bis 4 Std.',
-    p: [199, 226, 249, 269], q: 'L', innen: true, aussen: false,
-    anteil: { innen: [199, 226, 249, 269] },
-    innenInhalt: ['Gründlich saugen, auch Kofferraum und Fußmatten', 'Kunststoffe reinigen und pflegen', 'Trockeneis für Ritzen, Lüftung und Sitzschienen', 'Scheiben innen'],
-    aussenInhalt: [],
-  },
-  {
-    id: 'p2', name: 'Innen & Außen', kurz: 'Mit Handwäsche und Finish-Politur', dauer: 'ca. 8 bis 10 Std.', badge: 'Beliebt',
-    p: [440, 440, 490, 490], q: 'L', innen: true, aussen: true,
-    anteil: { innen: [129, 149, 169, 179], aussen: [60, 85, 85, 95] },
-    karte: ['Innenraum saugen, Kunststoffe reinigen und pflegen', 'Intensive Handwäsche mit Reinigungsknete', 'One-Step: einstufige Finish-Politur für Glanz', 'Sprühversiegelung', 'Glas und Kunststoffe außen'],
-    innenInhalt: ['Innenraumreinigung: saugen, Kunststoffe reinigen und pflegen', 'Scheiben und Kunststoffe innen'],
-    aussenInhalt: ['Intensive Handwäsche', 'Felgen und Radkästen', 'Lackreinigung mit Knete', 'One-Step: einstufige Finish-Politur für Glanz', 'Sprühversiegelung', 'Glas und Kunststoffe außen'],
-  },
-  {
-    id: 'p3', name: 'Große Aufbereitung', kurz: '1,5-Step-Politur, Leder, Wachs', dauer: 'ca. 15 bis 17 Std.',
-    p: [970, 970, 1020, 1020], q: 'L', innen: true, aussen: true, leder: true,
-    karte: ['Innenraum, Handwäsche und Knete wie bei „Innen & Außen“', '1,5-Step-Politur: Kratzer weg, Hochglanz', 'Carnauba-Wachs für Tiefenglanz', 'Leder- und Teilledersitze reinigen und pflegen', 'Reifen- und Gummipflege'],
-    anteil: { innen: [129, 149, 169, 179], aussen: [60, 85, 85, 95] },
-    innenInhalt: ['Innenraumreinigung: saugen, Kunststoffe reinigen und pflegen', 'Scheiben und Kunststoffe innen', 'Leder- und Teilledersitze reinigen und pflegen'],
-    aussenInhalt: ['Intensive Handwäsche', 'Felgen und Radkästen', 'Lackreinigung mit Knete', '1,5-Step-Politur: Kratzer weg, Hochglanz', 'Carnauba-Wachs für Tiefenglanz', 'Reifen- und Gummipflege'],
-  },
-];
-
 const s = {
-  groesse: null, start: null, selbst: new Set(), aufb: '', mehr: new Set(), wahl: {}, zugabe: new Set(),
+  groesse: null, bereich: '', aufb: '', extra: [], wahl: {},
   schmutz: { innen: 0, aussen: 0 }, sitzArt: '', sitzAnzahl: 5, referenz: false, name: '', auto: '', ort: '', notiz: '',
 };
 const hat = (_, g, id) => !!s.wahl[g]?.has(id);
-const paket = () => PAKETE.find((p) => p.id === s.start);
-const selbst = () => s.start === 'selbst';
-const aufb = (...arten) => selbst() && s.selbst.has('aufb') && arten.includes(s.aufb);
-const mitInnen = () => !!paket() || aufb('beides', 'innen');
-const mitAussen = () => !!paket()?.aussen || aufb('beides', 'aussen');
-const mitFolie = () => selbst() && s.selbst.has('folie');
-const mitInterieur = () => selbst() && s.selbst.has('interieur');
-const mitPpf = () => selbst() && s.selbst.has('ppf');
+// Schritte des gewählten Bereichs, dazu am Ende angetippte Vorschläge (s.extra, in der Reihenfolge des Antippens)
+const haupt = () => (s.bereich === 'aufb' ? { beides: ['innen', 'aussen'], innen: ['innen'], aussen: ['aussen'] }[s.aufb] || [] : s.bereich ? [s.bereich] : []);
+const dabei = () => [...haupt(), ...s.extra];
+const mit = (id) => dabei().includes(id);
 const ppfGross = () => hat(s, 'ppf', 'pf') || hat(s, 'ppf', 'pff') || hat(s, 'ppf', 'pk');
 const ppfKomplett = () => hat(s, 'ppf', 'pk');
 const LEDER = ['teilleder', 'leder', 'lederpflege'];
@@ -115,11 +83,10 @@ const INNEN = {
   id: 'innen', name: 'Innenraum', icon: 'innen',
   titel: 'Innenraum',
   text: 'Wählen Sie, wie gründlich, welche Sitze wir aufbereiten und wie verschmutzt der Innenraum ist.',
-  gueltig: () => !!paket() || !hat(s, 'innen', 'inur') || !!s.sitzArt || !!s.wahl['innen-plus']?.size,
+  gueltig: () => !hat(s, 'innen', 'inur') || !!s.sitzArt || !!s.wahl['innen-plus']?.size,
   gruppen: [
-    { id: 'innen-paket', typ: 'paket', bereich: 'innen', zeig: () => !!paket() },
     {
-      id: 'innen', typ: 'eins', pflicht: true, zeig: selbst, titel: 'Umfang', schmutz: 'innen', items: [
+      id: 'innen', typ: 'eins', pflicht: true, titel: 'Umfang', schmutz: 'innen', items: [
         { id: 'isaug', name: 'Schnell: aussaugen und auswischen', info: 'Saugen mit Fußmatten, Kunststoffe feucht abwischen', p: [95, 110, 120, 130], q: 'JV' },
         { id: 'igr', name: 'Gründliche Innenreinigung', info: 'Saugen bis in die Ritzen, Kunststoffe reinigen und pflegen, Scheiben innen', p: [130, 155, 170, 185], q: 'JV' },
         { id: 'inur', name: 'Nur Polster und Sitze', p: 0, q: '' },
@@ -134,7 +101,7 @@ const INNEN = {
       id: 'innen-plus', typ: 'mehr', titel: 'Dazu buchen', items: [
         {
           id: 'ozon', name: 'Ozonbehandlung gegen Gerüche', info: 'Neutralisiert Gerüche, z. B. von Rauch oder Tieren. Nur zusammen mit der größten Innenaufbereitung: gründliche Reinigung und alle Sitze mit dem Sprühextraktionsgerät. Sonst bleibt der Geruch in Polstern und Teppich.', p: 100, q: 'J',
-          braucht: () => ((paket() || hat(s, 'innen', 'igr')) && s.sitzArt ? '' : 'nur mit gründlicher Reinigung und Sitzaufbereitung'),
+          braucht: () => (hat(s, 'innen', 'igr') && s.sitzArt ? '' : 'nur mit gründlicher Reinigung und Sitzaufbereitung'),
         },
       ],
     },
@@ -146,9 +113,8 @@ const AUSSEN = {
   titel: 'Außen',
   text: 'Nur waschen oder mit Politur für mehr Glanz. Je mehr Polierstufen, desto mehr Kratzer verschwinden und desto stärker glänzt Ihr Auto.',
   gruppen: [
-    { id: 'aussen-paket', typ: 'paket', bereich: 'aussen', zeig: () => !!paket() },
     {
-      id: 'waesche', typ: 'eins', pflicht: true, zeig: selbst, titel: 'Wäsche', schmutz: 'aussen',
+      id: 'waesche', typ: 'eins', pflicht: true, titel: 'Wäsche', schmutz: 'aussen',
       text: 'Vor einer Politur reicht die einfache Handwäsche, wenn das Auto nicht stark verschmutzt ist.',
       items: [
         { id: 'hw', name: 'Einfache Handwäsche', info: 'Vorwäsche mit Schaum, Handwäsche, Felgen von außen, trocknen', p: [55, 65, 70, 80], q: 'JV', braucht: () => (!politurAb(1)() && s.schmutz.aussen === 2 ? 'Bei sehr dreckigem Auto ist vor der Politur die intensive Wäsche nötig' : '') },
@@ -157,7 +123,7 @@ const AUSSEN = {
       ],
     },
     {
-      id: 'politur', typ: 'eins', pflicht: true, zeig: selbst, titel: 'Politur',
+      id: 'politur', typ: 'eins', pflicht: true, titel: 'Politur',
       text: 'Hat der Lack Flugrost, polieren wir nur zusammen mit der Wäsche mit Flugrostentfernung.',
       items: [
         { id: 'p0', stufe: 0, name: 'Nur waschen, keine Politur', p: 0, q: '' },
@@ -168,7 +134,7 @@ const AUSSEN = {
       ],
     },
     {
-      id: 'versiegelung', typ: 'eins', pflicht: true, zeig: selbst, titel: 'Schutz für den Lack',
+      id: 'versiegelung', typ: 'eins', pflicht: true, titel: 'Schutz für den Lack',
       text: 'Sprühversiegelung geht bei jeder Wäsche. Wachs ab der One-Step-Politur, Keramik ab der 1,5-Step-Politur.',
       standard: () => 'v0',
       items: [
@@ -181,7 +147,7 @@ const AUSSEN = {
     { id: 'schmutz-aussen', typ: 'schmutz', bereich: 'aussen', titel: 'Wie dreckig ist das Auto außen?', text: 'Gilt für die Wäsche. Politur und Versiegelung hängen vom Lackzustand ab, nicht vom Dreck. Bei Stufe 3 ist vor einer Politur die intensive Wäsche nötig.' },
     {
       id: 'aussen-plus', typ: 'mehr', titel: 'Dazu buchen', items: [
-        { id: 'scheiben', name: 'Scheiben putzen, innen und außen', p: 30, q: 'J', inkl: () => !!paket() },
+        { id: 'scheiben', name: 'Scheiben putzen, innen und außen', p: 30, q: 'J' },
         { id: 'felgenab', name: 'Felgen abbauen und Unterbodenwäsche', info: 'Kein Felgenreiniger in der Bremsanlage, Unterboden gegen Rost gereinigt', p: 238, q: 'L' },
         { id: 'motor', exkl: 'motor', name: 'Motorwäsche mit Shampoo', info: 'Hinweis: Bei der Motorwäsche mit Wasser haften wir nicht für Schäden an Motor und Elektrik. Schonender ist Trockeneis.', p: 80, q: 'J' },
         { id: 'motoreis', exkl: 'motor', name: 'Motorwäsche mit Trockeneis', info: 'Ohne Chemie und ohne Wasser, schonend für Motor und Elektrik', p: 110, q: 'J' },
@@ -307,7 +273,7 @@ const PPF = {
   ],
 };
 
-// Interieur-Veredelung: eigener Bereich unter „Selbst zusammenstellen“
+// Interieur-Veredelung: eigener Bereich
 // Preise: Mitte aus Lexware (Sternenhimmel 1.290 €, Ambiente 890 €), Abstufung nach Marktpreisen deutscher Einbauer (Dez. 2026)
 const INTERIEUR = {
   id: 'interieur', name: 'Interieur-Veredelung', icon: 'stern',
@@ -343,13 +309,7 @@ const INTERIEUR = {
   ],
 };
 
-// Zugabe mit 20 %: wird im Angebot angeboten, wenn nur Innen oder nur Außen gebucht ist
-const ZUGABE = {
-  hw: { bereich: 'Außen', name: 'Handwäsche außen', p: AUSSEN.gruppen[1].items[0].p, frage: 'Außen gleich mitwaschen?' },
-  isaug: { bereich: 'Innenraum', name: 'Innenraum aussaugen und auswischen', p: INNEN.gruppen[1].items[0].p, frage: 'Innen gleich mitmachen?' },
-};
-
-// „Noch etwas dazu?“
+// Kleine Bereiche, die beim Angebot als Vorschlag kommen
 const WEITERE = [
   {
     id: 'felgen', name: 'Felgen', kurz: 'Polieren und keramisch versiegeln', icon: 'felgen',
@@ -379,10 +339,29 @@ const WEITERE = [
   },
 ];
 
+// Vorschläge beim Angebot: was zum gewählten Bereich passt
+const BEREICHE = {
+  innen: { name: 'Innenraum', kurz: 'Saugen, Sitze, Polster, Leder', icon: 'innen' },
+  aussen: { name: 'Außen', kurz: 'Wäsche, Politur, Versiegelung', icon: 'waesche' },
+  interieur: { name: 'Interieur-Veredelung', kurz: 'Sternenhimmel, Ambientelicht', icon: 'stern' },
+  folie: { name: 'Folierung', kurz: 'Neue Farbe mit Farbfolie', icon: 'folie' },
+  ppf: { name: 'Steinschlagschutzfolie', kurz: 'PPF matt, Hochglanz oder eingefärbt', icon: 'ppf' },
+  ...Object.fromEntries(WEITERE.map((b) => [b.id, { name: b.name, kurz: b.kurz, icon: b.icon }])),
+};
+const VORSCHLAG = {
+  innen: ['aussen', 'felgen', 'interieur'],
+  aussen: ['innen', 'felgen', 'cabrio', 'ppf'],
+  beides: ['felgen', 'cabrio', 'ppf', 'interieur'],
+  interieur: ['innen', 'aussen', 'folie'],
+  folie: ['innen', 'felgen', 'interieur'],
+  ppf: ['innen', 'felgen', 'interieur'],
+  felgen: ['aussen', 'innen', 'cabrio'],
+  cabrio: ['innen', 'aussen', 'felgen'],
+};
+
 /* ------------------------------------------------------------------ */
 
 const ICONS = {
-  paket: '<path d="M4 7.5 12 3.5l8 4v9l-8 4-8-4z"/><path d="M4 7.5l8 4 8-4M12 11.5v9"/>',
   waesche: '<path d="M12 3.5c3 4 6 7.2 6 10.5a6 6 0 0 1-12 0c0-3.3 3-6.5 6-10.5z"/><path d="M9.2 14.5a2.8 2.8 0 0 0 2.8 2.8"/>',
   lack: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6.3 6.3l2.4 2.4M15.3 15.3l2.4 2.4M6.3 17.7l2.4-2.4M15.3 8.7l2.4-2.4"/>',
   felgen: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.3"/><path d="M12 3.5v6.2M12 14.3v6.2M3.5 12h6.2M14.3 12h6.2"/>',
@@ -492,8 +471,8 @@ const refAktion = params.get('aktion') === 'referenzauto';
 let refGesetzt = false;
 // Direkt-Links von der Startseite: Bereich ist schon gewählt, nach dem Fahrzeug geht es gleich in den Bereich
 const AUFB_LINK = { 'innen-aussen': 'beides', innen: 'innen', aussen: 'aussen' };
-let direkt = ['innen-aussen', 'innen', 'aussen', 'folie', 'ppf', 'interieur'].includes(startBereich);
-if (AUFB_LINK[startBereich]) { s.start = 'selbst'; s.selbst.add('aufb'); s.aufb = AUFB_LINK[startBereich]; } else if (startBereich === 'interieur') { s.start = 'selbst'; s.selbst.add('interieur'); } else if (startBereich === 'ppf' || startBereich === 'folie') { s.start = 'selbst'; s.selbst.add(startBereich); } else if (startBereich && WEITERE.some((b) => b.id === startBereich)) { s.mehr.add(startBereich); s.start = 'selbst'; }
+let direkt = !!AUFB_LINK[startBereich] || ['folie', 'ppf', 'interieur', ...WEITERE.map((b) => b.id)].includes(startBereich);
+if (AUFB_LINK[startBereich]) { s.bereich = 'aufb'; s.aufb = AUFB_LINK[startBereich]; } else if (direkt) s.bereich = startBereich;
 
 const euro = (n) => Math.round(n).toLocaleString('de-DE') + ' €';
 // Preis je Sitz mit Cent, falls nötig (z. B. 27,50 €)
@@ -535,15 +514,12 @@ const aufraeumen = () => {
       if (g.typ === 'eins' && g.pflicht) { w.clear(); vorbelegen({ gruppen: [g] }); }
     }
   }));
-  if (mitAussen()) s.zugabe.delete('hw');
-  if (mitInnen()) s.zugabe.delete('isaug');
 };
 
 /* ---------- Rechnung ---------- */
 const rechnung = () => {
   const pos = [], schon = new Set();
-  const P = paket();
-  const add = (abschnitt, name, preis, extra = {}) => pos.push({ abschnitt, name, preis, ...extra });
+  const add = (abschnitt, name, preis) => pos.push({ abschnitt, name, preis });
   const gruppenZeilen = (b, abschnitt, basis) => b.gruppen.forEach((g) => {
     if (!sichtbar(g) || !g.items) return;
     g.items.forEach((it) => {
@@ -559,21 +535,13 @@ const rechnung = () => {
   });
   const basis = { innen: 0, aussen: 0 };
 
-  if (P) {
-    add('Paket', `Paket „${P.name}“`, wert(P.p), { paket: true });
-    basis.innen += wert(P.anteil.innen || 0);
-    basis.aussen += wert(P.anteil.aussen || 0);
-  }
-  if (mitInnen()) {
+  if (mit('innen')) {
     gruppenZeilen(INNEN, 'Innenraum', basis);
     const st = SITZE.find((x) => x.id === s.sitzArt);
     if (st) {
-      if (P?.leder && LEDER.includes(st.id)) add('Innenraum', `${st.kurz}, ${s.sitzAnzahl} Sitze, im Paket enthalten`, 0);
-      else {
-        const p = Math.round(st.p * s.sitzAnzahl);
-        add('Innenraum', `${st.name}, ${s.sitzAnzahl} ${s.sitzAnzahl === 1 ? 'Sitz' : 'Sitze'} à ${euroSitz(st.p)}`, p);
-        basis.innen += p;
-      }
+      const p = Math.round(st.p * s.sitzAnzahl);
+      add('Innenraum', `${st.name}, ${s.sitzAnzahl} ${s.sitzAnzahl === 1 ? 'Sitz' : 'Sitze'} à ${euroSitz(st.p)}`, p);
+      basis.innen += p;
       if (LEDER.includes(st.id)) {
         add('Innenraum', 'Lenkrad reinigen', 0);
         if (s.sitzAnzahl >= 2) add('Innenraum', 'Türverkleidungen aus Leder tiefenreinigen, falls vorhanden', 0);
@@ -582,27 +550,20 @@ const rechnung = () => {
     const sg = s.schmutz.innen;
     if (sg && basis.innen) add('Innenraum', `Aufschlag Verschmutzung innen: Stufe ${sg + 1}, ${SCHMUTZ.innen[sg].name.toLowerCase()}`, Math.round(basis.innen * (SCHMUTZ.innen[sg].faktor - 1)));
   }
-  if (mitAussen()) {
+  if (mit('aussen')) {
     gruppenZeilen(AUSSEN, 'Außen', basis);
     const sg = s.schmutz.aussen;
     if (sg && basis.aussen) add('Außen', `Aufschlag Verschmutzung außen: Stufe ${sg + 1}, ${SCHMUTZ.aussen[sg].name.toLowerCase()}`, Math.round(basis.aussen * (SCHMUTZ.aussen[sg].faktor - 1)));
   }
-  s.zugabe.forEach((k) => { const z = ZUGABE[k]; add(z.bereich, z.name + ' (Zusatzangebot)', Math.round(wert(z.p)), { zugabe: true }); });
-  if (mitFolie()) gruppenZeilen(FOLIE, 'Folierung', { innen: 0, aussen: 0 });
-  if (mitPpf()) gruppenZeilen(PPF, 'Steinschlagschutzfolie', { innen: 0, aussen: 0 });
-  if (mitInterieur()) gruppenZeilen(INTERIEUR, 'Interieur-Veredelung', { innen: 0, aussen: 0 });
-  WEITERE.filter((b) => s.mehr.has(b.id)).forEach((b) => gruppenZeilen(b, b.name, { innen: 0, aussen: 0 }));
+  const ohne = { innen: 0, aussen: 0 };
+  if (mit('folie')) gruppenZeilen(FOLIE, 'Folierung', ohne);
+  if (mit('ppf')) gruppenZeilen(PPF, 'Steinschlagschutzfolie', ohne);
+  if (mit('interieur')) gruppenZeilen(INTERIEUR, 'Interieur-Veredelung', ohne);
+  WEITERE.filter((b) => mit(b.id)).forEach((b) => gruppenZeilen(b, b.name, ohne));
 
   const zwischen = pos.reduce((a, x) => a + (x.preis || 0), 0);
   const rabatte = [];
   if (s.referenz && zwischen) rabatte.push({ name: 'Referenzauto-Rabatt 20 %', betrag: Math.round(zwischen * RABATT.referenz) });
-  else {
-    pos.filter((x) => x.zugabe).forEach((x) => rabatte.push({ name: `20 % auf ${x.name.split(' (')[0]}`, betrag: Math.round(x.preis * RABATT.zugabe) }));
-    if (selbst() && mitInnen() && mitAussen()) {
-      const b = pos.filter((x) => ['Innenraum', 'Außen'].includes(x.abschnitt) && !x.zugabe).reduce((a, x) => a + (x.preis || 0), 0);
-      if (b) rabatte.push({ name: 'Kombi-Rabatt 10 %', betrag: Math.round(b * RABATT.kombi) });
-    }
-  }
   const gesamt = zwischen - rabatte.reduce((a, r) => a + r.betrag, 0);
   return { pos, zwischen, rabatte, gesamt, offen: pos.filter((x) => x.preis == null).length };
 };
@@ -616,8 +577,7 @@ const balken = document.querySelector('[data-kf-bar]');
 const schrittText = document.querySelector('[data-kf-stepn]');
 const fussLeiste = document.querySelector('[data-kf-footer]');
 
-const schritte = () => ['fahrzeug', 'start', ...(mitInnen() ? ['innen'] : []), ...(mitAussen() ? ['aussen'] : []), ...(mitFolie() ? ['folie'] : []), ...(mitPpf() ? ['ppf'] : []), ...(mitInterieur() ? ['interieur'] : []), 'mehr',
-  ...WEITERE.filter((b) => s.mehr.has(b.id)).map((b) => b.id), 'angebot', 'anfrage', 'fertig'];
+const schritte = () => ['fahrzeug', 'start', ...dabei(), 'angebot', 'anfrage', 'fertig'];
 let jetzt = 'fahrzeug';
 
 const kopf = (titel, text) => {
@@ -645,59 +605,31 @@ const haken = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 
 const renderStart = () => {
   const f = document.createDocumentFragment();
-  f.append(kopf('Paket oder selbst zusammenstellen?', `Preise für ${GROESSEN[s.groesse].name}. Im Paket ist alles günstiger als einzeln.`));
-  const box = el('div', { class: 'kf-pkgs', role: 'radiogroup', 'aria-label': 'Paket wählen' });
-  PAKETE.forEach((P) => {
-    const l = el('label', { class: 'kf-pkg' });
-    const liste = P.karte || P.innenInhalt;
-    l.innerHTML = `<input type="radio" name="start" value="${P.id}" ${s.start === P.id ? 'checked' : ''}>`
-      + `<span>${P.badge ? `<i class="kf-badge">${esc(P.badge)}</i>` : ''}<b>${esc(P.name)}</b><small>${esc(P.kurz)}</small>`
-      + `<strong class="num">ab ${euro(wert(P.p))}</strong>`
-      + `<ul>${liste.map((t) => `<li>${haken}${esc(t)}</li>`).join('')}</ul><small class="kf-dur">${esc(P.dauer)}</small></span>`;
-    box.append(l);
-  });
-  const eigen = el('label', { class: 'kf-pkg kf-pkg-self' });
-  eigen.innerHTML = `<input type="radio" name="start" value="selbst" ${selbst() ? 'checked' : ''}><span>${icon('extras')}<b>Selbst zusammenstellen</b>`
-    + `<small>Aufbereitung, Interieur-Veredelung, Folierung oder Steinschlagschutzfolie, alles einzeln wählbar und kombinierbar.</small></span>`;
-  box.append(eigen);
-  f.append(box);
-  if (selbst()) {
-    const fs = el('fieldset', { class: 'kf-group kf-self' });
-    fs.innerHTML = '<legend>Was möchten Sie?</legend>';
-    const g = el('div', { class: 'kf-areas' });
-    [['aufb', 'Aufbereitung', 'Innen und außen reinigen, polieren, versiegeln', 'waesche'], ['interieur', 'Interieur-Veredelung', 'Sternenhimmel, Ambientelicht', 'stern'], ['folie', 'Folierung', 'Neue Farbe mit Farbfolie', 'folie'], ['ppf', 'Steinschlagschutzfolie', 'PPF matt, Hochglanz oder eingefärbt', 'ppf']].forEach(([v, n, k, ic]) => {
-      const l = el('label', { class: 'kf-area' });
-      l.innerHTML = `<input type="checkbox" name="selbst" value="${v}" ${s.selbst.has(v) ? 'checked' : ''}><span>${icon(ic)}<b>${n}</b><small>${k}</small></span>`;
-      g.append(l);
-    });
-    fs.append(g);
-    f.append(fs);
-    if (s.selbst.has('aufb')) {
-      const fa = el('fieldset', { class: 'kf-group kf-eins' });
-      fa.innerHTML = '<legend>Was soll aufbereitet werden?</legend>';
-      const box2 = el('div', { class: 'kf-opts' });
-      [['beides', 'Innen und Außen', `${Math.round(RABATT.kombi * 100)} % Kombi-Rabatt auf beides`], ['innen', 'Nur Innenraum', 'Saugen, Sitze, Polster, Leder'], ['aussen', 'Nur Außen', 'Wäsche, Politur, Versiegelung']].forEach(([v, n, k]) => {
-        const l = el('label', { class: 'kf-opt' });
-        l.innerHTML = `<input type="radio" name="aufb" value="${v}" ${s.aufb === v ? 'checked' : ''}><span class="kf-opt-box"><span class="kf-opt-main"><b>${n}</b><small>${k}</small></span><span class="kf-opt-price"></span></span>`;
-        box2.append(l);
-      });
-      fa.append(box2);
-      f.append(fa);
-    }
-  }
-  return f;
-};
-
-const renderMehr = () => {
-  const f = document.createDocumentFragment();
-  f.append(kopf('Noch etwas dazu?', 'Wählen Sie weitere Leistungen oder gehen Sie direkt weiter zum Angebot.'));
-  const box = el('div', { class: 'kf-areas' });
-  WEITERE.forEach((b) => {
+  f.append(kopf('Was möchten Sie?', `Wählen Sie einen Bereich. Danach sehen Sie nur die Leistungen, die dazugehören. Preise für ${GROESSEN[s.groesse].name}.`));
+  const fs = el('fieldset', { class: 'kf-group kf-self' });
+  fs.innerHTML = '<legend>Bereich</legend>';
+  const g = el('div', { class: 'kf-areas' });
+  // Felgen und Cabrio-Verdeck stehen hier nur, wenn man über einen Direkt-Link dorthin gekommen ist
+  const ids = ['interieur', 'folie', 'ppf', ...WEITERE.map((b) => b.id).filter((id) => id === s.bereich)];
+  [['aufb', { name: 'Aufbereitung', kurz: 'Innen und außen reinigen, polieren, versiegeln', icon: 'waesche' }], ...ids.map((id) => [id, BEREICHE[id]])].forEach(([v, b]) => {
     const l = el('label', { class: 'kf-area' });
-    l.innerHTML = `<input type="checkbox" name="mehr" value="${b.id}" ${s.mehr.has(b.id) ? 'checked' : ''}><span>${icon(b.icon)}<b>${esc(b.name)}</b><small>${esc(b.kurz)}</small></span>`;
-    box.append(l);
+    l.innerHTML = `<input type="radio" name="bereich" value="${v}" ${s.bereich === v ? 'checked' : ''}><span>${icon(b.icon)}<b>${esc(b.name)}</b><small>${esc(b.kurz)}</small></span>`;
+    g.append(l);
   });
-  f.append(box);
+  fs.append(g);
+  f.append(fs);
+  if (s.bereich === 'aufb') {
+    const fa = el('fieldset', { class: 'kf-group kf-eins' });
+    fa.innerHTML = '<legend>Was soll aufbereitet werden?</legend>';
+    const box2 = el('div', { class: 'kf-opts' });
+    [['innen', 'Nur Innenraum', 'Saugen, Sitze, Polster, Leder'], ['aussen', 'Nur Außen', 'Wäsche, Politur, Versiegelung'], ['beides', 'Innenraum und Außen', 'Sie wählen beides nacheinander aus']].forEach(([v, n, k]) => {
+      const l = el('label', { class: 'kf-opt' });
+      l.innerHTML = `<input type="radio" name="aufb" value="${v}" ${s.aufb === v ? 'checked' : ''}><span class="kf-opt-box"><span class="kf-opt-main"><b>${n}</b><small>${k}</small></span><span class="kf-opt-price"></span></span>`;
+      box2.append(l);
+    });
+    fa.append(box2);
+    f.append(fa);
+  }
   return f;
 };
 
@@ -709,7 +641,7 @@ const renderOption = (g, it) => {
   const p = preisVon(it);
   const l = el('label', { class: 'kf-opt' + (gesperrt || inkl ? ' is-off' : '') + (it.stufe != null ? ' has-vis' : '') });
   const vis = it.stufe != null ? `<span class="kf-vis">${glanzSvg(it.stufe)}${glanzPunkte(it.stufe)}</span>` : '';
-  const hinweis = gesperrt ? `<em>${esc(gesperrt)}</em>` : inkl ? '<em>im Paket enthalten</em>' : '';
+  const hinweis = gesperrt ? `<em>${esc(gesperrt)}</em>` : inkl ? '<em>schon enthalten</em>' : '';
   l.innerHTML = `<input type="${typ}" name="${g.id}" value="${it.id}" ${an ? 'checked' : ''} ${gesperrt || inkl ? 'disabled' : ''}>`
     + `<span class="kf-opt-box">${vis}<span class="kf-opt-main"><b>${esc(it.name)}</b>${it.info ? `<small>${esc(it.info)}</small>` : ''}${hinweis}</span>`
     + `<span class="kf-opt-price num">${inkl || p === 0 ? '' : esc(preisText(p))}</span></span>`;
@@ -721,14 +653,6 @@ const renderGruppe = (g) => {
   const fs = el('fieldset', { class: 'kf-group kf-' + g.typ });
   if (g.titel) fs.append(el('legend', {}, esc(g.titel)));
   if (g.text) fs.append(el('p', { class: 'kf-gtext' }, esc(g.text)));
-  if (g.typ === 'paket') {
-    const P = paket();
-    const inhalt = g.bereich === 'innen' ? P.innenInhalt : P.aussenInhalt;
-    const box = el('div', { class: 'kf-incl' });
-    box.innerHTML = `<p>Im Paket „${esc(P.name)}“ enthalten:</p><ul class="checks">${inhalt.map((t) => `<li>${haken}${esc(t)}</li>`).join('')}</ul>`;
-    fs.append(box);
-    return fs;
-  }
   if (g.typ === 'schmutz') {
     const box = el('div', { class: 'kf-dirt' });
     SCHMUTZ[g.bereich].forEach((x, i) => {
@@ -741,15 +665,13 @@ const renderGruppe = (g) => {
     return fs;
   }
   if (g.typ === 'sitze') {
-    const P = paket();
     const box = el('div', { class: 'kf-opts' });
     const keine = el('label', { class: 'kf-opt' });
     keine.innerHTML = `<input type="radio" name="sitzart" value="" ${!s.sitzArt ? 'checked' : ''}><span class="kf-opt-box"><span class="kf-opt-main"><b>Keine Sitzaufbereitung</b><small>Sitze werden nur abgesaugt</small></span><span class="kf-opt-price"></span></span>`;
     box.append(keine);
     SITZE.forEach((x) => {
-      const drin = P?.leder && LEDER.includes(x.id);
       const l = el('label', { class: 'kf-opt' });
-      l.innerHTML = `<input type="radio" name="sitzart" value="${x.id}" ${s.sitzArt === x.id ? 'checked' : ''}><span class="kf-opt-box"><span class="kf-opt-main"><b>${esc(x.name)}</b>${drin ? '<em>im Paket enthalten</em>' : ''}</span><span class="kf-opt-price num">${drin ? '' : `ab ${euroSitz(x.p)} je Sitz`}</span></span>`;
+      l.innerHTML = `<input type="radio" name="sitzart" value="${x.id}" ${s.sitzArt === x.id ? 'checked' : ''}><span class="kf-opt-box"><span class="kf-opt-main"><b>${esc(x.name)}</b></span><span class="kf-opt-price num">ab ${euroSitz(x.p)} je Sitz</span></span>`;
       box.append(l);
     });
     fs.append(box);
@@ -781,7 +703,7 @@ const renderBereich = (b) => {
   const f = document.createDocumentFragment();
   f.append(kopf(b.titel, b.text));
   b.gruppen.forEach((g) => { const n = renderGruppe(g); if (n) f.append(n); });
-  if (b === AUSSEN && paket()?.id === 'p2') f.append(el('p', { class: 'kf-note' }, 'Mehr Glanz gewünscht? Im Paket „Große Aufbereitung“ ist eine 1,5-Step-Politur mit Wachs und Lederpflege dabei.'));
+  if (s.extra.includes(b.id)) f.append(el('div', { class: 'actions' }, `<button type="button" class="btn btn-line" data-weg="${b.id}">Doch nicht, zurück zum Angebot</button>`));
   return f;
 };
 
@@ -790,48 +712,34 @@ const heute = () => new Date().toLocaleDateString('de-DE', { day: '2-digit', mon
 const renderAngebot = () => {
   const f = document.createDocumentFragment();
   const r = rechnung();
-  const P = paket();
   f.append(kopf(s.referenz ? 'Ihr Angebot als Referenzauto' : 'Ihr Angebot', `Unverbindlicher Richtpreis für ${GROESSEN[s.groesse].name}, Stand ${heute()}. Alle Preise inkl. MwSt.`));
   const box = el('div', { class: 'kf-offer' });
   let html = '<div class="kf-offer-head"><span>JD Brüder · Fahrzeugaufbereitung</span><span class="num">Puderbach, ' + heute() + '</span></div><ul class="kf-offer-list">';
   let letzter = '';
   r.pos.forEach((x) => {
     if (x.abschnitt !== letzter) { html += `<li class="kf-offer-sec">${esc(x.abschnitt)}</li>`; letzter = x.abschnitt; }
-    html += `<li${x.paket ? ' class="is-pkg"' : ''}><span>${esc(x.name)}</span><span class="num">${esc(preisText(x.preis))}</span></li>`;
+    html += `<li><span>${esc(x.name)}</span><span class="num">${esc(preisText(x.preis))}</span></li>`;
   });
   html += '</ul><div class="kf-offer-sum">';
-  html += `<p><span>Zwischensumme</span><span class="num">${euro(r.zwischen)}</span></p>`;
+  if (r.rabatte.length) html += `<p><span>Zwischensumme</span><span class="num">${euro(r.zwischen)}</span></p>`;
   r.rabatte.forEach((x) => { html += `<p class="is-disc"><span>${esc(x.name)}</span><span class="num">− ${euro(x.betrag)}</span></p>`; });
   html += `<p class="is-total"><span>Richtpreis</span><span class="num">${r.zwischen ? 'ab ' + euro(r.gesamt) : 'auf Anfrage'}</span></p>`;
   html += `</div><p class="kf-offer-note">${r.offen ? `${r.offen} ${r.offen === 1 ? 'Leistung' : 'Leistungen'} „auf Anfrage“ sind nicht mitgerechnet. ` : ''}Den genauen Preis nennen wir Ihnen, wenn wir Fotos von Ihrem Auto gesehen haben.</p>`;
   box.innerHTML = html;
   f.append(box);
 
-  // Kauf-Anreize
-  const tipps = [];
-  const pz = (k) => Math.round(wert(ZUGABE[k].p));
-  const mehrpreis = (Q) => euro((wert(Q.p) - wert(P.p)) * (s.referenz ? 1 - RABATT.referenz : 1));
-  if (mitInnen() && !mitAussen() && !s.referenz) {
-    tipps.push(s.zugabe.has('hw')
-      ? { titel: 'Außenwäsche ist dabei', text: `Handwäsche außen für ${euro(pz('hw') * (1 - RABATT.zugabe))} statt ${euro(pz('hw'))}.`, knopf: 'Wieder entfernen', data: 'data-zugabe="hw"', aktiv: true }
-      : { titel: ZUGABE.hw.frage, text: `Zu Ihrer Innenreinigung waschen wir das Auto außen für ${euro(pz('hw') * (1 - RABATT.zugabe))} statt ${euro(pz('hw'))}. Das sind ${Math.round(RABATT.zugabe * 100)} % weniger.`, knopf: 'Außenwäsche dazunehmen', data: 'data-zugabe="hw"' });
-  }
-  if (selbst() && !mitInnen() && mitAussen() && !s.referenz) {
-    tipps.push(s.zugabe.has('isaug')
-      ? { titel: 'Innenraum ist dabei', text: `Saugen und auswischen für ${euro(pz('isaug') * (1 - RABATT.zugabe))} statt ${euro(pz('isaug'))}.`, knopf: 'Wieder entfernen', data: 'data-zugabe="isaug"', aktiv: true }
-      : { titel: ZUGABE.isaug.frage, text: `Wir saugen innen und wischen aus, für ${euro(pz('isaug') * (1 - RABATT.zugabe))} statt ${euro(pz('isaug'))}. Das sind ${Math.round(RABATT.zugabe * 100)} % weniger.`, knopf: 'Innenraum dazunehmen', data: 'data-zugabe="isaug"' });
-  }
-  if (P?.id === 'p1') tipps.push({ titel: 'Oder gleich innen und außen?', text: `Paket „Innen & Außen“ mit Handwäsche, Finish-Politur und Versiegelung: nur ${mehrpreis(PAKETE[1])} mehr.`, knopf: 'Zu „Innen & Außen“ wechseln', data: 'data-paket="p2"' });
-  if (P?.id === 'p2') tipps.push({ titel: 'Noch mehr Glanz?', text: `„Große Aufbereitung“ mit 1,5-Step-Politur, Carnauba-Wachs und Lederpflege: ${mehrpreis(PAKETE[2])} mehr.`, knopf: 'Zur „Großen Aufbereitung“ wechseln', data: 'data-paket="p3"' });
-  if (selbst() && mitInnen() && mitAussen() && !s.referenz) tipps.push({ titel: 'Kombi-Rabatt aktiv', text: `Weil Sie Innen und Außen zusammen buchen, sparen Sie ${Math.round(RABATT.kombi * 100)} % darauf.`, aktiv: true });
-  tipps.forEach((t) => {
-    const c = el('div', { class: 'kf-tip' + (t.aktiv ? ' is-on' : '') });
-    c.innerHTML = `<p class="kf-tip-t">${esc(t.titel)}</p><p>${esc(t.text)}</p>${t.knopf ? `<button type="button" class="btn ${t.aktiv ? 'btn-line' : 'btn-gold'}" ${t.data}>${esc(t.knopf)}</button>` : ''}`;
-    f.append(c);
-  });
+  // Vorschläge: was man noch dazunehmen könnte. Antippen führt nur durch diesen einen Bereich und zurück zum Angebot.
+  const vor = VORSCHLAG[s.bereich === 'aufb' ? s.aufb : s.bereich] || [];
+  const dazu = el('section', { class: 'kf-dazu', 'aria-labelledby': 'kf-dazu-t' });
+  dazu.innerHTML = '<h3 id="kf-dazu-t">Das passt gut dazu</h3><p>Nur ein Vorschlag. Tippen Sie an, was Sie noch dazunehmen möchten.</p>'
+    + [...s.extra, ...vor.filter((id) => !s.extra.includes(id))].map((id) => {
+      const b = BEREICHE[id], an = s.extra.includes(id);
+      return `<button type="button" class="kf-dazu-b${an ? ' is-on' : ''}" ${an ? 'data-weg' : 'data-dazu'}="${id}">${icon(b.icon)}<span><b>${esc(b.name)}</b><small>${esc(b.kurz)}</small></span><em>${an ? 'Entfernen' : 'Dazunehmen'}</em></button>`;
+    }).join('');
+  f.append(dazu);
 
   const sw = el('label', { class: 'calc-switch kf-ref' });
-  sw.innerHTML = `<input type="checkbox" name="referenz" ${s.referenz ? 'checked' : ''}><span>Als Referenzauto bewerben und <strong>20 % sparen</strong><small>Dafür dürfen wir Fotos und Videos von Ihrem Auto zeigen, ohne lesbares Kennzeichen. Nur wenige Plätze. Gilt statt der anderen Rabatte.</small></span>`;
+  sw.innerHTML = `<input type="checkbox" name="referenz" ${s.referenz ? 'checked' : ''}><span>Als Referenzauto bewerben und <strong>20 % sparen</strong><small>Dafür dürfen wir Fotos und Videos von Ihrem Auto zeigen, ohne lesbares Kennzeichen. Nur wenige Plätze.</small></span>`;
   f.append(sw);
   const dr = el('div', { class: 'actions kf-print' });
   dr.innerHTML = '<button type="button" class="btn btn-line" data-drucken>Angebot drucken oder als PDF speichern</button>';
@@ -887,7 +795,7 @@ const waText = () => {
     : 'Hallo JD Brüder, ich habe mir auf Ihrer Website ein Angebot zusammengestellt.\n\n')
     + `Name: ${s.name}\nAuto: ${s.auto} (${GROESSEN[s.groesse].name})` + (s.ort ? `\nOrt: ${s.ort}` : '')
     + `\n\n${zeilen}\n\n`
-    + `Zwischensumme: ${euro(r.zwischen)}\n`
+    + (r.rabatte.length ? `Zwischensumme: ${euro(r.zwischen)}\n` : '')
     + r.rabatte.map((x) => `${x.name}: −${euro(x.betrag)}\n`).join('')
     + `*Richtpreis: ${r.zwischen ? 'ab ' + euro(r.gesamt) : 'auf Anfrage'}*`
     + (r.offen ? `\n(${r.offen}× auf Anfrage nicht mitgerechnet)` : '')
@@ -900,8 +808,7 @@ const waLink = () => 'https://wa.me/' + WA_NUMMER + '?text=' + encodeURIComponen
 const bereichVon = (id) => (id === 'innen' ? INNEN : id === 'aussen' ? AUSSEN : id === 'folie' ? FOLIE : id === 'ppf' ? PPF : id === 'interieur' ? INTERIEUR : WEITERE.find((x) => x.id === id));
 const gueltig = () => {
   if (jetzt === 'fahrzeug') return s.groesse != null;
-  if (jetzt === 'start') return !!s.start && (!selbst() || (s.selbst.size > 0 && (!s.selbst.has('aufb') || !!s.aufb)));
-  if (jetzt === 'mehr') return true;
+  if (jetzt === 'start') return haupt().length > 0;
   const b = bereichVon(jetzt);
   if (b) return b.gruppen.every((g) => !(g.typ === 'eins' && g.pflicht && sichtbar(g)) || s.wahl[g.id]?.size) && (!b.gueltig || b.gueltig(s));
   return true;
@@ -917,7 +824,7 @@ const fuss = () => {
   gesamtEl.textContent = s.groesse == null || !r.pos.length ? '–' : r.zwischen ? 'ab ' + euro(r.gesamt) : 'auf Anfrage';
   knopfZurueck.hidden = i === 0 || jetzt === 'fertig';
   fussLeiste.hidden = jetzt === 'fertig';
-  knopfWeiter.firstChild.textContent = jetzt === 'angebot' ? (s.referenz ? 'Jetzt bewerben' : 'Anfrage senden') : jetzt === 'anfrage' ? 'Per WhatsApp senden' : jetzt === 'mehr' && !s.mehr.size ? 'Zum Angebot' : 'Weiter';
+  knopfWeiter.firstChild.textContent = jetzt === 'angebot' ? (s.referenz ? 'Jetzt bewerben' : 'Anfrage senden') : jetzt === 'anfrage' ? 'Per WhatsApp senden' : 'Weiter';
   knopfWeiter.classList.toggle('is-wa', jetzt === 'anfrage');
   knopfWeiter.setAttribute('aria-disabled', String(!gueltig()));
 };
@@ -928,7 +835,7 @@ const zeige = (id, fokus = true) => {
   aufraeumen();
   jetzt = id;
   if (refAktion && id === 'angebot' && !refGesetzt) { s.referenz = true; refGesetzt = true; }
-  const neu = id === 'fahrzeug' ? renderFahrzeug() : id === 'start' ? renderStart() : id === 'mehr' ? renderMehr()
+  const neu = id === 'fahrzeug' ? renderFahrzeug() : id === 'start' ? renderStart()
     : id === 'angebot' ? renderAngebot() : id === 'anfrage' ? renderAnfrage() : id === 'fertig' ? renderFertig() : renderBereich(b);
   form.replaceChildren(neu);
   form.dataset.step = id;
@@ -958,10 +865,8 @@ form.addEventListener('change', (e) => {
     setTimeout(() => { if (jetzt === 'fahrzeug') weiter(); }, 250);
     return;
   }
-  if (t.name === 'start') { s.start = t.value; s.zugabe.clear(); return neuZeichnen(sel); }
-  if (t.name === 'selbst') { umschalten(s.selbst, t.value, t.checked); s.zugabe.clear(); return neuZeichnen(sel); }
-  if (t.name === 'aufb') { s.aufb = t.value; s.zugabe.clear(); return neuZeichnen(sel); }
-  if (t.name === 'mehr') { umschalten(s.mehr, t.value, t.checked); return neuZeichnen(sel); }
+  if (t.name === 'bereich') { s.bereich = t.value; s.extra = []; return neuZeichnen(sel); }
+  if (t.name === 'aufb') { s.aufb = t.value; s.extra = []; return neuZeichnen(sel); }
   if (t.name.startsWith('schmutz-')) { s.schmutz[t.name.slice(8)] = Number(t.value); return neuZeichnen(sel); }
   if (t.name === 'sitzart') { s.sitzArt = t.value; return neuZeichnen(sel); }
   if (t.name === 'referenz') { s.referenz = t.checked; return neuZeichnen('[name="referenz"]'); }
@@ -985,13 +890,16 @@ form.addEventListener('click', (e) => {
     s.sitzAnzahl = Math.max(1, Math.min(9, s.sitzAnzahl + Number(anz.dataset.anz)));
     return neuZeichnen(`[data-anz="${anz.dataset.anz}"]`);
   }
-  const z = e.target.closest('[data-zugabe]');
-  if (z) { const k = z.dataset.zugabe; umschalten(s.zugabe, k, !s.zugabe.has(k)); return neuZeichnen(`[data-zugabe="${k}"]`); }
-  const pk = e.target.closest('[data-paket]');
-  if (pk) { s.start = pk.dataset.paket; s.zugabe.clear(); return neuZeichnen(); }
+  const plus = e.target.closest('[data-dazu]');
+  if (plus) { s.extra.push(plus.dataset.dazu); return zeige(plus.dataset.dazu); }
+  const weg = e.target.closest('[data-weg]');
+  if (weg) {
+    s.extra = s.extra.filter((x) => x !== weg.dataset.weg);
+    return jetzt === 'angebot' ? neuZeichnen(`[data-dazu="${weg.dataset.weg}"]`) : zeige('angebot');
+  }
   if (e.target.closest('[data-drucken]')) return window.print();
   if (e.target.closest('[data-neu]')) {
-    Object.assign(s, { groesse: null, start: null, selbst: new Set(), aufb: '', mehr: new Set(), wahl: {}, zugabe: new Set(), schmutz: { innen: 0, aussen: 0 }, sitzArt: '', sitzAnzahl: 5, referenz: false });
+    Object.assign(s, { groesse: null, bereich: '', aufb: '', extra: [], wahl: {}, schmutz: { innen: 0, aussen: 0 }, sitzArt: '', sitzAnzahl: 5, referenz: false });
     direkt = false;
     refGesetzt = false;
     zeige('fahrzeug');
@@ -1003,9 +911,8 @@ const hinweisFehlt = () => {
   let msg = form.querySelector('.kf-missing');
   if (!msg) { msg = el('p', { class: 'kf-missing', role: 'alert' }); form.append(msg); }
   msg.textContent = jetzt === 'fahrzeug' ? 'Bitte wählen Sie eine Fahrzeuggröße.'
-    : jetzt === 'start' ? (selbst() ? (s.selbst.size ? 'Bitte wählen Sie: Innen und Außen, nur Innenraum oder nur Außen.' : 'Bitte wählen Sie mindestens einen Bereich.') : 'Bitte wählen Sie ein Paket oder „Selbst zusammenstellen“.')
-      : jetzt === 'mehr' ? 'Bitte wählen Sie mindestens eine Leistung, oder gehen Sie zurück und wählen Innenraum oder Außen.'
-        : 'Bitte wählen Sie mindestens eine Leistung aus.';
+    : jetzt === 'start' ? (s.bereich ? 'Bitte wählen Sie: nur Innenraum, nur Außen oder beides.' : 'Bitte wählen Sie einen Bereich.')
+      : 'Bitte wählen Sie mindestens eine Leistung aus.';
 };
 
 function weiter() {
@@ -1035,14 +942,13 @@ if (params.has('preise')) {
   const zelle = (p) => (typeof p === 'function' ? zelle(p(s)) + '<br><small>je nach Auswahl</small>' : p == null ? 'auf Anfrage' : Array.isArray(p) ? p.map((x, i) => `${'KMOS'[i]} ${euro(x)}`).join('<br>') : euro(p));
   const tabelle = (titel, zeilen) => `<h3>${esc(titel)}</h3><table class="pricetable kf-admin num"><tbody>${zeilen.map(([n, sub, p, q]) => `<tr class="q-${q || 'x'}"><th scope="row">${esc(n)}${sub ? `<small>${esc(sub)}</small>` : ''}</th><td>${p}</td><td>${QUELLE[q || '']}</td></tr>`).join('')}</tbody></table>`;
   let html = '<h2 class="kf-q">Preise prüfen</h2><p class="kf-text">Nur für JD Brüder. K = Kleinwagen, M = Kompakt- und Mittelklasse, O = Oberklasse und Sportwagen, S = SUV, Van und Bus. Gelb markiert: Vorschläge, bitte prüfen. Ändern in <code>konfigurator.js</code> ganz oben.</p>';
-  html += tabelle('Pakete', PAKETE.map((P) => [P.name, P.kurz, zelle(P.p), P.q]));
   [INNEN, AUSSEN, FOLIE, PPF, INTERIEUR, ...WEITERE].forEach((b) => {
     html += tabelle(b.name, b.gruppen.flatMap((g) => (g.items || []).map((it) => [it.name, g.titel || '', zelle(it.p), it.q])));
   });
   html += tabelle('Sitze, je Sitz', SITZE.map((x) => [x.name, '', euroSitz(x.p), x.q]));
   html += tabelle('Verschmutzung, Aufschlag', ['innen', 'aussen'].flatMap((k) => SCHMUTZ[k].map((x, i) => [`${k === 'innen' ? 'Innen' : 'Außen'} ${i + 1} · ${x.name}`, x.text, x.faktor > 1 ? '+ ' + Math.round((x.faktor - 1) * 100) + ' %' : '–', i ? 'V' : ''])));
   html += tabelle('PPF: Aufschlag je Folienart (Lexware-Preise = Hochglanz)', [['Hochglanz', '', '–', 'L'], ['Matt', '', '+ ' + Math.round((PPF_AUFSCHLAG['pa-matt'] - 1) * 100) + ' %', 'V'], ['Eingefärbte PPF', '', '+ ' + Math.round((PPF_AUFSCHLAG['pa-farbe'] - 1) * 100) + ' %', 'V']]);
-  html += tabelle('Rabatte', [['Kombi-Rabatt Innen + Außen (selbst zusammengestellt)', '', Math.round(RABATT.kombi * 100) + ' %', 'V'], ['Zugabe: Außenwäsche zu Innen oder Saugen zu Außen', '', Math.round(RABATT.zugabe * 100) + ' %', 'V'], ['Referenzauto', 'statt der anderen Rabatte', Math.round(RABATT.referenz * 100) + ' %', 'W']]);
+  html += tabelle('Rabatte', [['Referenzauto', '', Math.round(RABATT.referenz * 100) + ' %', 'W']]);
   form.innerHTML = html;
   fussLeiste.hidden = true;
   schrittText.textContent = '';
