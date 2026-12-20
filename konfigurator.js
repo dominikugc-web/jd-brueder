@@ -487,6 +487,9 @@ const dreckSvg = (g) => {
 /* ---------- Hilfen ---------- */
 const params = new URLSearchParams(location.search);
 const startBereich = params.get('bereich');
+// Aktion Referenzauto (Link von der Startseite): alles normal zusammenstellen, beim Angebot kommen die 20 % von selbst dazu
+const refAktion = params.get('aktion') === 'referenzauto';
+let refGesetzt = false;
 // Direkt-Links von der Startseite: Bereich ist schon gewählt, nach dem Fahrzeug geht es gleich in den Bereich
 const AUFB_LINK = { 'innen-aussen': 'beides', innen: 'innen', aussen: 'aussen' };
 let direkt = ['innen-aussen', 'innen', 'aussen', 'folie', 'ppf', 'interieur'].includes(startBereich);
@@ -627,6 +630,7 @@ const kopf = (titel, text) => {
 const renderFahrzeug = () => {
   const f = document.createDocumentFragment();
   f.append(kopf('Was für ein Auto haben Sie?', 'Die Größe bestimmt den Aufwand. Wählen Sie, was am besten passt.'));
+  if (refAktion) f.append(el('p', { class: 'kf-note' }, '<strong>Bewerbung als Referenzauto:</strong> Stellen Sie alles zusammen, was Sie möchten. Am Ende ziehen wir 20 % ab. Dafür dürfen wir Fotos und Videos von Ihrem Auto zeigen, ohne lesbares Kennzeichen.'));
   const box = el('div', { class: 'kf-sizes', role: 'radiogroup', 'aria-label': 'Fahrzeuggröße' });
   GROESSEN.forEach((g, i) => {
     const l = el('label', { class: 'kf-size' });
@@ -787,7 +791,7 @@ const renderAngebot = () => {
   const f = document.createDocumentFragment();
   const r = rechnung();
   const P = paket();
-  f.append(kopf('Ihr Angebot', `Unverbindlicher Richtpreis für ${GROESSEN[s.groesse].name}, Stand ${heute()}. Alle Preise inkl. MwSt.`));
+  f.append(kopf(s.referenz ? 'Ihr Angebot als Referenzauto' : 'Ihr Angebot', `Unverbindlicher Richtpreis für ${GROESSEN[s.groesse].name}, Stand ${heute()}. Alle Preise inkl. MwSt.`));
   const box = el('div', { class: 'kf-offer' });
   let html = '<div class="kf-offer-head"><span>JD Brüder · Fahrzeugaufbereitung</span><span class="num">Puderbach, ' + heute() + '</span></div><ul class="kf-offer-list">';
   let letzter = '';
@@ -806,6 +810,7 @@ const renderAngebot = () => {
   // Kauf-Anreize
   const tipps = [];
   const pz = (k) => Math.round(wert(ZUGABE[k].p));
+  const mehrpreis = (Q) => euro((wert(Q.p) - wert(P.p)) * (s.referenz ? 1 - RABATT.referenz : 1));
   if (mitInnen() && !mitAussen() && !s.referenz) {
     tipps.push(s.zugabe.has('hw')
       ? { titel: 'Außenwäsche ist dabei', text: `Handwäsche außen für ${euro(pz('hw') * (1 - RABATT.zugabe))} statt ${euro(pz('hw'))}.`, knopf: 'Wieder entfernen', data: 'data-zugabe="hw"', aktiv: true }
@@ -816,8 +821,8 @@ const renderAngebot = () => {
       ? { titel: 'Innenraum ist dabei', text: `Saugen und auswischen für ${euro(pz('isaug') * (1 - RABATT.zugabe))} statt ${euro(pz('isaug'))}.`, knopf: 'Wieder entfernen', data: 'data-zugabe="isaug"', aktiv: true }
       : { titel: ZUGABE.isaug.frage, text: `Wir saugen innen und wischen aus, für ${euro(pz('isaug') * (1 - RABATT.zugabe))} statt ${euro(pz('isaug'))}. Das sind ${Math.round(RABATT.zugabe * 100)} % weniger.`, knopf: 'Innenraum dazunehmen', data: 'data-zugabe="isaug"' });
   }
-  if (P?.id === 'p1') tipps.push({ titel: 'Oder gleich innen und außen?', text: `Paket „Innen & Außen“ mit Handwäsche, Finish-Politur und Versiegelung: nur ${euro(wert(PAKETE[1].p) - wert(P.p))} mehr.`, knopf: 'Zu „Innen & Außen“ wechseln', data: 'data-paket="p2"' });
-  if (P?.id === 'p2') tipps.push({ titel: 'Noch mehr Glanz?', text: `„Große Aufbereitung“ mit 1,5-Step-Politur, Carnauba-Wachs und Lederpflege: ${euro(wert(PAKETE[2].p) - wert(P.p))} mehr.`, knopf: 'Zur „Großen Aufbereitung“ wechseln', data: 'data-paket="p3"' });
+  if (P?.id === 'p1') tipps.push({ titel: 'Oder gleich innen und außen?', text: `Paket „Innen & Außen“ mit Handwäsche, Finish-Politur und Versiegelung: nur ${mehrpreis(PAKETE[1])} mehr.`, knopf: 'Zu „Innen & Außen“ wechseln', data: 'data-paket="p2"' });
+  if (P?.id === 'p2') tipps.push({ titel: 'Noch mehr Glanz?', text: `„Große Aufbereitung“ mit 1,5-Step-Politur, Carnauba-Wachs und Lederpflege: ${mehrpreis(PAKETE[2])} mehr.`, knopf: 'Zur „Großen Aufbereitung“ wechseln', data: 'data-paket="p3"' });
   if (selbst() && mitInnen() && mitAussen() && !s.referenz) tipps.push({ titel: 'Kombi-Rabatt aktiv', text: `Weil Sie Innen und Außen zusammen buchen, sparen Sie ${Math.round(RABATT.kombi * 100)} % darauf.`, aktiv: true });
   tipps.forEach((t) => {
     const c = el('div', { class: 'kf-tip' + (t.aktiv ? ' is-on' : '') });
@@ -826,7 +831,7 @@ const renderAngebot = () => {
   });
 
   const sw = el('label', { class: 'calc-switch kf-ref' });
-  sw.innerHTML = `<input type="checkbox" name="referenz" ${s.referenz ? 'checked' : ''}><span>Als Referenzauto <strong>20 % sparen</strong><small>Dafür dürfen wir Fotos und Videos von Ihrem Auto zeigen, ohne lesbares Kennzeichen. Nur wenige Plätze. Gilt statt der anderen Rabatte.</small></span>`;
+  sw.innerHTML = `<input type="checkbox" name="referenz" ${s.referenz ? 'checked' : ''}><span>Als Referenzauto bewerben und <strong>20 % sparen</strong><small>Dafür dürfen wir Fotos und Videos von Ihrem Auto zeigen, ohne lesbares Kennzeichen. Nur wenige Plätze. Gilt statt der anderen Rabatte.</small></span>`;
   f.append(sw);
   const dr = el('div', { class: 'actions kf-print' });
   dr.innerHTML = '<button type="button" class="btn btn-line" data-drucken>Angebot drucken oder als PDF speichern</button>';
@@ -836,11 +841,12 @@ const renderAngebot = () => {
 
 const renderAnfrage = () => {
   const f = document.createDocumentFragment();
-  f.append(kopf('Anfrage senden', 'Ihr Angebot geht per WhatsApp an uns. So läuft es weiter:'));
+  f.append(s.referenz ? kopf('Als Referenzauto bewerben', 'Ihre Bewerbung geht mit dem Angebot per WhatsApp an uns. So läuft es weiter:')
+    : kopf('Anfrage senden', 'Ihr Angebot geht per WhatsApp an uns. So läuft es weiter:'));
   f.append(el('ol', { class: 'kf-flow' }, [
-    ['Anfrage senden', 'WhatsApp öffnet sich mit Ihrem Angebot. Sie tippen nur noch auf Senden.'],
+    [s.referenz ? 'Bewerbung senden' : 'Anfrage senden', 'WhatsApp öffnet sich mit Ihrem Angebot. Sie tippen nur noch auf Senden.'],
     ['Fotos schicken', 'Ein paar Bilder von Ihrem Auto, direkt im selben Chat.'],
-    ['Wir prüfen', 'Wir sehen uns Angebot und Fotos an und melden uns: passt so, oder wir schlagen etwas anderes vor.'],
+    ['Wir prüfen', s.referenz ? 'Wir sehen uns Angebot und Fotos an und sagen Ihnen, ob gerade ein Platz als Referenzauto frei ist.' : 'Wir sehen uns Angebot und Fotos an und melden uns: passt so, oder wir schlagen etwas anderes vor.'],
     ['Termin und Los', 'Wenn alles klar ist, machen wir einen Termin. Auf Wunsch holen wir Ihr Auto ab.'],
   ].map(([t, x]) => `<li><b>${t}</b><span>${x}</span></li>`).join('')));
   const felder = el('div', { class: 'kf-fields' });
@@ -854,7 +860,7 @@ const renderAnfrage = () => {
 
 const renderFertig = () => {
   const f = document.createDocumentFragment();
-  f.append(kopf('Fast geschafft!', 'Ihre Anfrage steht in WhatsApp bereit. Tippen Sie dort auf Senden und schicken Sie uns gleich ein paar Fotos:'));
+  f.append(kopf('Fast geschafft!', (s.referenz ? 'Ihre Bewerbung' : 'Ihre Anfrage') + ' steht in WhatsApp bereit. Tippen Sie dort auf Senden und schicken Sie uns gleich ein paar Fotos:'));
   f.append(el('ul', { class: 'checks kf-photos' }, [
     'Das Auto rundum: vorn, hinten, beide Seiten',
     'Den Lack nah im Licht, dort wo Kratzer oder Flecken sind',
@@ -877,7 +883,8 @@ const waText = () => {
     letzter = x.abschnitt;
     return `${k}• ${x.name}: ${preisText(x.preis)}`;
   }).join('\n');
-  return 'Hallo JD Brüder, ich habe mir auf Ihrer Website ein Angebot zusammengestellt.\n\n'
+  return (s.referenz ? 'Hallo JD Brüder, ich möchte mich mit meinem Auto als Referenzauto bewerben (20 %). Mein Angebot habe ich auf Ihrer Website zusammengestellt.\n\n'
+    : 'Hallo JD Brüder, ich habe mir auf Ihrer Website ein Angebot zusammengestellt.\n\n')
     + `Name: ${s.name}\nAuto: ${s.auto} (${GROESSEN[s.groesse].name})` + (s.ort ? `\nOrt: ${s.ort}` : '')
     + `\n\n${zeilen}\n\n`
     + `Zwischensumme: ${euro(r.zwischen)}\n`
@@ -905,12 +912,12 @@ const fuss = () => {
   const i = liste.indexOf(jetzt);
   const n = liste.length - 1;
   balken.style.width = Math.min(100, (i / (n - 1)) * 100) + '%';
-  schrittText.textContent = jetzt === 'fertig' ? '' : `Schritt ${i + 1} von ${n}`;
+  schrittText.textContent = jetzt === 'fertig' ? '' : `Schritt ${i + 1} von ${n}` + (refAktion && !refGesetzt ? ' · Referenzauto: 20 % am Ende' : '');
   const r = rechnung();
   gesamtEl.textContent = s.groesse == null || !r.pos.length ? '–' : r.zwischen ? 'ab ' + euro(r.gesamt) : 'auf Anfrage';
   knopfZurueck.hidden = i === 0 || jetzt === 'fertig';
   fussLeiste.hidden = jetzt === 'fertig';
-  knopfWeiter.firstChild.textContent = jetzt === 'angebot' ? 'Anfrage senden' : jetzt === 'anfrage' ? 'Per WhatsApp senden' : jetzt === 'mehr' && !s.mehr.size ? 'Zum Angebot' : 'Weiter';
+  knopfWeiter.firstChild.textContent = jetzt === 'angebot' ? (s.referenz ? 'Jetzt bewerben' : 'Anfrage senden') : jetzt === 'anfrage' ? 'Per WhatsApp senden' : jetzt === 'mehr' && !s.mehr.size ? 'Zum Angebot' : 'Weiter';
   knopfWeiter.classList.toggle('is-wa', jetzt === 'anfrage');
   knopfWeiter.setAttribute('aria-disabled', String(!gueltig()));
 };
@@ -920,6 +927,7 @@ const zeige = (id, fokus = true) => {
   if (b) vorbelegen(b);
   aufraeumen();
   jetzt = id;
+  if (refAktion && id === 'angebot' && !refGesetzt) { s.referenz = true; refGesetzt = true; }
   const neu = id === 'fahrzeug' ? renderFahrzeug() : id === 'start' ? renderStart() : id === 'mehr' ? renderMehr()
     : id === 'angebot' ? renderAngebot() : id === 'anfrage' ? renderAnfrage() : id === 'fertig' ? renderFertig() : renderBereich(b);
   form.replaceChildren(neu);
@@ -985,6 +993,7 @@ form.addEventListener('click', (e) => {
   if (e.target.closest('[data-neu]')) {
     Object.assign(s, { groesse: null, start: null, selbst: new Set(), aufb: '', mehr: new Set(), wahl: {}, zugabe: new Set(), schmutz: { innen: 0, aussen: 0 }, sitzArt: '', sitzAnzahl: 5, referenz: false });
     direkt = false;
+    refGesetzt = false;
     zeige('fahrzeug');
   }
 });

@@ -86,6 +86,8 @@ p { margin: 0 0 1em; max-width: 62ch; }
   transition: background-color .2s var(--ease), color .2s var(--ease), border-color .2s var(--ease);
 }
 .btn svg { width: 1.2rem; height: 1.2rem; flex: none; }
+/* Auf schmalen Handys darf der lange Gutschein-Knopf umbrechen, sonst wird die ganze Seite zu breit */
+@media (max-width: 399px) { #gutscheine .btn { max-width: 100%; white-space: normal; } #gutscheine .btn .num { white-space: nowrap; } }
 .btn-gold { background: var(--gold); color: var(--black); }
 .btn-gold:hover { background: var(--gold-hover); }
 .btn-line { border-color: rgb(244 244 242 / .45); color: var(--text); background: rgb(0 0 0 / .35); }
@@ -637,8 +639,7 @@ details:not([open])::details-content { block-size: 0; }
 
 /* Galerie zum Durchwischen */
 .strip-head { grid-template-columns: 1fr auto; align-items: end; }
-.strip-nav { display: none; gap: .5rem; }
-@media (min-width: 640px) { .strip-nav { display: flex; } }
+.strip-nav { display: flex; gap: .5rem; }
 .strip-nav button {
   width: 2.75rem; height: 2.75rem; border-radius: 50%; border: 1px solid var(--line);
   background: var(--black); color: var(--text); display: grid; place-items: center; cursor: pointer;
@@ -646,13 +647,28 @@ details:not([open])::details-content { block-size: 0; }
 .strip-nav svg { width: 1rem; height: 1rem; }
 .strip {
   --rand: max(var(--gutter), (100% - var(--max)) / 2);
-  display: flex; gap: .75rem; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity;
+  display: flex; gap: .75rem; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory;
   padding-inline: var(--rand); scroll-padding-inline: var(--rand); scrollbar-width: none;
 }
 .strip::-webkit-scrollbar { display: none; }
 .strip a { flex: none; height: clamp(15rem, 36vw, 25rem); overflow: hidden; border-radius: var(--radius); border: 1px solid var(--line); scroll-snap-align: start; }
 .strip img { height: 100%; width: auto; max-width: none; }
-@media (max-width: 639px) { .strip a { max-width: 78vw; } .strip img { max-width: 100%; object-fit: cover; } }
+/* Handy und Tablet: immer genau ein ganzes Foto. Ein Wisch = ein Foto weiter, es rastet von selbst ein */
+@media (max-width: 899px) {
+  .strip { gap: var(--gutter); }
+  .strip a {
+    width: 100%; height: min((100vw - 2 * var(--gutter)) * .75, 80svh); display: grid; place-items: center;
+    border: 0; border-radius: 0; scroll-snap-align: center; scroll-snap-stop: always;
+  }
+  .strip img { width: auto; height: auto; max-width: 100%; max-height: 100%; border-radius: var(--radius); }
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .strip img { animation: strip-plopp linear both; animation-timeline: --foto; }
+      .strip a { view-timeline: --foto inline; }
+    }
+  }
+}
+@keyframes strip-plopp { 0%, 100% { scale: .86; opacity: .35; } 50% { scale: 1; opacity: 1; } }
 
 .gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
 @media (min-width: 900px) { .gallery { gap: 1rem; } }

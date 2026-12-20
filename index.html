@@ -14,7 +14,7 @@
 <meta property="og:locale" content="de_DE">
 <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=20261220b">
+<link rel="stylesheet" href="style.css?v=20261220c">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -33,7 +33,7 @@
 <body>
 <!--
 AUFBAU: Zuerst fürs Handy. Kopfbild (Foto aus unserer Halle) > Liste der Leistungen ohne Preise > Bereiche mit Links in den Preis-Konfigurator > Vorher/Nachher > Ablauf > Über uns und Fragen > Kontakt.
-FENSTER: Aufbereitung, Folie und Veredelung sind auf der Seite nicht mehr verlinkt. Das Fenster Referenzauto liest daraus noch Leistungen und Preise, deshalb nicht löschen.
+FENSTER: Referenzauto und Trockeneis erklären kurz die Leistung, Anfrage ist das Formular. Preise stehen nur im Preis-Konfigurator (konfigurator.js).
 BILDER: Alle Fotos stammen aus der Werkstatt. Das Kopfbild wurde nachbearbeitet (aufgeräumt und geschärft, im Impressum genannt).
 KONTAKT: Runder WhatsApp-Knopf unten rechts, sobald die Knöpfe im Kopfbereich aus dem Bild sind.
 FORMULAR: Fenster #sheet-anfrage, gleiche Fragen wie das Meta-Formular plus E-Mail, landet in JD Vertrieb (Tabelle „Website-Anfragen“).
@@ -346,8 +346,8 @@ Regeln und Farben stehen in DESIGN.md.
       <div class="section-head strip-head">
         <h2 id="h-galerie">Galerie <span class="accent">schöne Autos bei uns</span></h2>
         <div class="strip-nav">
-          <button type="button" data-strip="-1" aria-label="Vorherige Fotos"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg></button>
-          <button type="button" data-strip="1" aria-label="Weitere Fotos"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></button>
+          <button type="button" data-strip="-1" aria-label="Vorheriges Foto"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg></button>
+          <button type="button" data-strip="1" aria-label="Nächstes Foto"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></button>
         </div>
       </div>
     </div>
@@ -438,7 +438,7 @@ Regeln und Farben stehen in DESIGN.md.
           </details>
           <details>
             <summary><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>Lohnt sich eine Aufbereitung vor Verkauf oder Leasingrückgabe?</summary>
-            <p>Meistens ja. Gepflegter Lack und ein sauberer Innenraum sind das Erste, worauf Käufer und Gutachter schauen. Für die Rückgabe gibt es unser Paket „Leasingrückläufer“.</p>
+            <p>Meistens ja. Gepflegter Lack und ein sauberer Innenraum sind das Erste, worauf Käufer und Gutachter schauen.</p>
           </details>
         </div>
       </div>
@@ -521,324 +521,25 @@ Regeln und Farben stehen in DESIGN.md.
 </dialog>
 
 <!-- Fenster zu den vier Kacheln -->
-<dialog class="sheet" id="sheet-aufbereitung" aria-labelledby="st-aufbereitung">
-  <div class="sheet-head">
-    <h2 id="st-aufbereitung">Aufbereitung</h2>
-    <button type="button" class="sheet-close" data-close aria-label="Schließen"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></button>
-  </div>
-  <div class="sheet-body">
-    <div class="sheet-imgs">
-      <img class="sheet-img" src="img/w/bmw-schaum-s.webp" alt="BMW, ganz mit Waschschaum bedeckt" width="900" height="506" loading="lazy">
-      <img class="sheet-img" src="img/w/polieren-blau-s.webp" alt="Eine Poliermaschine arbeitet auf blauem Lack" width="900" height="600" loading="lazy">
-    </div>
-    <p class="lead">Handwäsche, Innenraum, Politur und Versiegelung. Als Paket oder einzeln.</p>
-    <p class="muted">Richtpreise inkl. MwSt. Der genaue Preis hängt vom Zustand Ihres Fahrzeugs ab. Schicken Sie uns gern Fotos.</p>
-    <div class="tabs">
-      <div class="tablist" role="tablist" aria-label="Preise Aufbereitung">
-        <button type="button" role="tab" id="tab-pakete" aria-selected="true" tabindex="0">Pakete</button>
-        <button type="button" role="tab" id="tab-einzeln" aria-selected="false" tabindex="-1">Einzelleistungen</button>
-      </div>
-      <div class="panels">
-        <div role="tabpanel" aria-labelledby="tab-pakete" id="panel-pakete">
-            <div class="pkgs">
-                <details class="pkg" open>
-                  <summary>
-                    <span class="pkg-title"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>Basic</span>
-                    <span class="pkg-dur">ca. 8–10 Std.</span>
-                    <span class="pkg-price"><span class="accent num">440 €</span></span>
-                  </summary>
-                  <div class="pkg-body">
-                                        <ul>
-                      <li>Handwäsche</li>
-                      <li>Felgen und Radkästen reinigen</li>
-                      <li>Glasflächen und Kunststoffe reinigen</li>
-                      <li>Kunststoffpflege außen und innen</li>
-                      <li>Innenraumreinigung</li>
-                      <li>Lackreinigungsknete</li>
-                      <li>Einstufige Politur</li>
-                      <li>Langzeitversiegelung nach Wahl</li>
-                    </ul>
-                  </div>
-                </details>
-                <details class="pkg" data-ohne-rechner>
-                  <summary>
-                    <span class="pkg-title"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>Premium</span>
-                    <span class="pkg-dur">ca. 15–17 Std.</span>
-                    <span class="pkg-price"><span class="accent num">970 €</span></span>
-                  </summary>
-                  <div class="pkg-body">
-                    <p class="inherit">Alles aus Basic, dazu:</p>
-                    <ul>
-                      <li>Zweistufige Politur statt einstufig</li>
-                      <li>Leder reinigen und pflegen</li>
-                      <li>Reifen- und Gummipflege</li>
-                      <li>Carnauba-Wachs für mehr Glanz</li>
-                    </ul>
-                  </div>
-                </details>
-                <details class="pkg" data-ohne-rechner>
-                  <summary>
-                    <span class="pkg-title"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>Luxus</span>
-                    <span class="pkg-dur">ca. 20–22 Std.</span>
-                    <span class="pkg-price"><span class="accent num">1.490 €</span></span>
-                  </summary>
-                  <div class="pkg-body">
-                    <p class="inherit">Alles aus Premium, dazu:</p>
-                    <ul>
-                      <li>Hochglanzpolitur statt zweistufig</li>
-                      <li>Hybridcoating PROFILINE CC One</li>
-                    </ul>
-                  </div>
-                </details>
-                <details class="pkg" data-ohne-rechner>
-                  <summary>
-                    <span class="pkg-title"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>Exklusiv</span>
-                    <span class="pkg-dur">ca. 40 Std. und mehr</span>
-                    <span class="pkg-price"><span class="accent num">2.420 €</span></span>
-                  </summary>
-                  <div class="pkg-body">
-                    <p class="inherit">Alles aus Luxus, dazu:</p>
-                    <ul>
-                      <li>Felgen demontiert und keramisch beschichtet</li>
-                      <li>Keramikversiegelung Labocosmetica</li>
-                    </ul>
-                  </div>
-                </details>
-            </div>
-            <div class="pkg-group">
-              <h3>Weitere Pakete</h3>
-              <div class="pkgs">
-                <details class="pkg">
-                  <summary>
-                    <span class="pkg-title"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>High End Detailing</span>
-                    <span class="pkg-dur">ca. 48 Std. und mehr</span>
-                    <span class="pkg-price"><span class="accent">auf Anfrage</span></span>
-                  </summary>
-                  <div class="pkg-body">
-                    <p class="inherit">Alles aus Luxus, dazu:</p>
-                    <ul>
-                      <li>Motorraumaufbereitung</li>
-                      <li>Scheinwerferaufbereitung und Versiegelung</li>
-                      <li>Scheibenaufbereitung und Versiegelung</li>
-                    </ul>
-                    <p class="addon">Wir sehen uns Ihr Fahrzeug vorher an und nennen Ihnen dann den Preis.</p>
-                  </div>
-                </details>
-                <details class="pkg">
-                  <summary>
-                    <span class="pkg-title"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>Ganz nach Wunsch</span>
-                    <span class="pkg-dur">ab ca. 1 Std.</span>
-                    <span class="pkg-price"><small>ab</small><span class="accent num">60 €</span></span>
-                  </summary>
-                  <div class="pkg-body"><p>Sie sagen uns, was Ihnen wichtig ist und was Sie ausgeben möchten. Wir stellen die passende Pflege zusammen.</p></div>
-                </details>
-                <details class="pkg">
-                  <summary>
-                    <span class="pkg-title"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>Schnelle Wäsche</span>
-                    <span class="pkg-dur">ca. 3 Std.</span>
-                    <span class="pkg-price"><small>ab</small><span class="accent num">180 €</span></span>
-                  </summary>
-                  <div class="pkg-body">
-                    <ul>
-                      <li>Schonende Handwäsche</li>
-                      <li>Felgenreinigung</li>
-                      <li>Scheibenreinigung</li>
-                      <li>Innenraum saugen</li>
-                    </ul>
-                    <p class="addon">Fleckenentfernung auf Sitzen ist in diesem Paket nicht enthalten.</p>
-                  </div>
-                </details>
-                <details class="pkg">
-                  <summary>
-                    <span class="pkg-title"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>Leasingrückläufer</span>
-                    <span class="pkg-dur">ca. 8 Std.</span>
-                    <span class="pkg-price"><span class="accent num">479 €</span></span>
-                  </summary>
-                  <div class="pkg-body">
-                    <ul>
-                      <li>Handwäsche</li>
-                      <li>Reinigung der Glasflächen und Kunststoffe</li>
-                      <li>Innenraumreinigung</li>
-                      <li>Kunststoffpflege außen und innen</li>
-                      <li>Reinigung mit Lackreinigungsknete</li>
-                      <li>Einstufige Politur</li>
-                    </ul>
-                    <p class="addon">Zubuchbar: Lederreinigung + 105 €, Polsterreinigung + 135 € (je nach Verschmutzung), Hundehaare entfernen + 75 €.</p>
-                  </div>
-                </details>
-              </div>
-            </div>
-            <p class="price-note">Für Bus, SUV oder Transporter kommen 50 bis 100 € dazu. Der Endpreis hängt von Verschmutzung, Lackzustand und Fahrzeuggröße ab.</p>
-            <a class="btn btn-line" style="margin-top:1rem" href="konfigurator.html?bereich=paket">Preis für Ihr Auto zusammenstellen</a>
-        </div>
-        <div role="tabpanel" aria-labelledby="tab-einzeln" id="panel-einzeln" hidden>
-            <div class="pricegrid">
-              <table class="pricetable num">
-                <caption>Sitze</caption>
-                <tbody>
-                  <tr><th scope="row">Reinigung Teilledersitze</th><td>60 €</td></tr>
-                  <tr><th scope="row">Reinigung und Pflege Ledersitze</th><td>65 €</td></tr>
-                  <tr><th scope="row">Reinigung Stoffsitze</th><td>ab 50 €</td></tr>
-                </tbody>
-              </table>
-            </div>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="sheet-foot">
-    <a class="btn btn-gold" href="https://wa.me/4926849572269?text=Hallo%20JD%20Br%C3%BCder%2C%20ich%20interessiere%20mich%20f%C3%BCr%20eine%20Fahrzeugaufbereitung." target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 20.5l1.3-4A8.5 8.5 0 1 1 8 19.6z"/><path d="M9 9.2c0 3 2.8 5.8 5.8 5.8l1-1.6-2-1-1 1c-1-.4-1.8-1.2-2.2-2.2l1-1-1-2z"/></svg>Aufbereitung anfragen</a>
-    <a class="btn btn-line btn-icon" href="tel:+4926849572269" aria-label="Anrufen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3.5h3.5l1.8 4.5-2.3 1.4a11 11 0 0 0 6.6 6.6l1.4-2.3 4.5 1.8V19a1.5 1.5 0 0 1-1.6 1.5A16.5 16.5 0 0 1 3.5 5.1 1.5 1.5 0 0 1 5 3.5z"/></svg></a>
-  </div>
-</dialog>
-
-<dialog class="sheet" id="sheet-folie" aria-labelledby="st-folie">
-  <div class="sheet-head">
-    <h2 id="st-folie">Folie</h2>
-    <button type="button" class="sheet-close" data-close aria-label="Schließen"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></button>
-  </div>
-  <div class="sheet-body">
-    <div class="sheet-imgs">
-      <img class="sheet-img" src="img/w/folieren-scheinwerfer-s.webp" alt="Folie wird von Hand an einem Scheinwerfer angelegt" width="675" height="900" loading="lazy">
-      <img class="sheet-img" src="img/w/schutzfolie-rot-s.webp" alt="Transparente Schutzfolie wird von Hand an einem roten Auto angelegt" width="900" height="600" loading="lazy">
-    </div>
-    <p class="lead">Teil- und Vollfolierung, Lackschutz (PPF).</p>
-    <p class="muted">Richtpreise inkl. MwSt. Der genaue Preis hängt von Fahrzeug und Fläche ab. Schicken Sie uns gern Fotos.</p>
-    <div class="tabs">
-      <div class="tablist tablist-3" role="tablist" aria-label="Preise Folie">
-        <button type="button" role="tab" id="tab-f-teil" aria-selected="true" tabindex="0">Teilfolie</button>
-        <button type="button" role="tab" id="tab-f-voll" aria-selected="false" tabindex="-1">Vollfolie</button>
-        <button type="button" role="tab" id="tab-f-ppf" aria-selected="false" tabindex="-1">PPF</button>
-      </div>
-      <div class="panels">
-        <div role="tabpanel" aria-labelledby="tab-f-teil" id="panel-f-teil">
-              <table class="pricetable num">
-                <caption>Teilfolierung</caption>
-                <tbody>
-                  <tr><th scope="row">Spiegelkappen<small>Paar</small></th><td>ab 129 €</td></tr>
-                  <tr><th scope="row">Dach</th><td>ab 349 €</td></tr>
-                  <tr><th scope="row">Motorhaube</th><td>ab 349 €</td></tr>
-                  <tr><th scope="row">Chrome Delete<small>Fensterleisten in Schwarz</small></th><td>ab 399 €</td></tr>
-                </tbody>
-              </table>
-              <p class="price-note">Für größere Fahrzeuge und Sonderfolien wie Chrom oder Carbon-Optik kommt etwas dazu.</p>
-        </div>
-        <div role="tabpanel" aria-labelledby="tab-f-voll" id="panel-f-voll" hidden>
-              <table class="pricetable num">
-                <caption>Vollfolierung</caption>
-                <tbody>
-                  <tr><th scope="row">Kleinwagen</th><td>ab 1.890 €</td></tr>
-                  <tr><th scope="row">Kompaktklasse</th><td>ab 2.290 €</td></tr>
-                  <tr><th scope="row">Mittel- und Oberklasse</th><td>ab 2.990 €</td></tr>
-                  <tr><th scope="row">SUV und Van</th><td>ab 3.490 €</td></tr>
-                  <tr><th scope="row">Transporter</th><td>ab 3.690 €</td></tr>
-                </tbody>
-              </table>
-              <p class="price-note">Farbwechsel für das ganze Auto. Chrom- und Effektfolien auf Anfrage.</p>
-        </div>
-        <div role="tabpanel" aria-labelledby="tab-f-ppf" id="panel-f-ppf" hidden>
-              <table class="pricetable num">
-                <caption>Lackschutzfolie (PPF)</caption>
-                <tbody>
-                  <tr><th scope="row">Ladekante</th><td>ab 199 €</td></tr>
-                  <tr><th scope="row">Scheinwerfer<small>Paar</small></th><td>ab 199 €</td></tr>
-                  <tr><th scope="row">Kleines Frontpaket<small>Stoßfänger, Motorhaube vorn, Kotflügelkanten, Spiegel</small></th><td>ab 1.090 €</td></tr>
-                  <tr><th scope="row">Full Front<small>Motorhaube und Kotflügel ganz, Stoßfänger, Spiegel, Scheinwerfer</small></th><td>ab 2.190 €</td></tr>
-                  <tr><th scope="row">Ganzes Auto, Klein- und Kompaktwagen</th><td>ab 4.990 €</td></tr>
-                  <tr><th scope="row">Ganzes Auto, Mittelklasse und SUV</th><td>ab 5.990 €</td></tr>
-                </tbody>
-              </table>
-              <p class="price-note">Durchsichtige Schutzfolie gegen Steinschläge, Kratzer und Insekten. Der Lack bleibt sichtbar.</p>
-              <a class="btn btn-line" style="margin-top:1rem" href="konfigurator.html?bereich=ppf">Preis für Ihr Auto berechnen</a>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="sheet-foot">
-    <a class="btn btn-gold" href="https://wa.me/4926849572269?text=Hallo%20JD%20Br%C3%BCder%2C%20ich%20interessiere%20mich%20f%C3%BCr%20eine%20Folierung." target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 20.5l1.3-4A8.5 8.5 0 1 1 8 19.6z"/><path d="M9 9.2c0 3 2.8 5.8 5.8 5.8l1-1.6-2-1-1 1c-1-.4-1.8-1.2-2.2-2.2l1-1-1-2z"/></svg>Folie anfragen</a>
-    <a class="btn btn-line btn-icon" href="tel:+4926849572269" aria-label="Anrufen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3.5h3.5l1.8 4.5-2.3 1.4a11 11 0 0 0 6.6 6.6l1.4-2.3 4.5 1.8V19a1.5 1.5 0 0 1-1.6 1.5A16.5 16.5 0 0 1 3.5 5.1 1.5 1.5 0 0 1 5 3.5z"/></svg></a>
-  </div>
-</dialog>
-
-<dialog class="sheet sheet-sky" id="sheet-veredelung" aria-labelledby="st-veredelung">
-  <!-- Sternenhimmel: funkelnde Punkte hinter dem Inhalt, passend zur Leistung -->
-  <div class="sky" data-sky="70" aria-hidden="true"><b></b></div>
-  <div class="sheet-head">
-    <h2 id="st-veredelung">Veredelung</h2>
-    <button type="button" class="sheet-close" data-close aria-label="Schließen"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></button>
-  </div>
-  <div class="sheet-body">
-    <img class="sheet-img" src="img/w/ambiente-mittelkonsole-s.webp" alt="Innenraum mit blauer Ambientebeleuchtung an der Mittelkonsole" width="900" height="600" loading="lazy">
-    <p class="lead">Ambiente- und Unterbodenlicht, Sternenhimmel, Interior folieren.</p>
-    <p class="muted">Richtpreise inkl. MwSt.</p>
-              <table class="pricetable num">
-                <caption>Veredelung</caption>
-                <tbody>
-                  <tr><th scope="row">Interior folieren</th><td>ab 250 €</td></tr>
-                  <tr><th scope="row">Unterbodenbeleuchtung</th><td>ab 350 €</td></tr>
-                  <tr><th scope="row">Ambientebeleuchtung</th><td>ab 890 €</td></tr>
-                  <tr><th scope="row">Sternenhimmel</th><td>ab 1.290 €</td></tr>
-                </tbody>
-              </table>
-    <p class="price-note">Außerdem: Autoglas, Autoteile, Klimaservice, Öl- und Filterwechsel, Rad- und Reifenwechsel. Fragen Sie einfach an.</p>
-  </div>
-  <div class="sheet-foot">
-    <a class="btn btn-gold" href="https://wa.me/4926849572269?text=Hallo%20JD%20Br%C3%BCder%2C%20ich%20interessiere%20mich%20f%C3%BCr%20eine%20Veredelung." target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 20.5l1.3-4A8.5 8.5 0 1 1 8 19.6z"/><path d="M9 9.2c0 3 2.8 5.8 5.8 5.8l1-1.6-2-1-1 1c-1-.4-1.8-1.2-2.2-2.2l1-1-1-2z"/></svg>Veredelung anfragen</a>
-    <a class="btn btn-line btn-icon" href="tel:+4926849572269" aria-label="Anrufen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3.5h3.5l1.8 4.5-2.3 1.4a11 11 0 0 0 6.6 6.6l1.4-2.3 4.5 1.8V19a1.5 1.5 0 0 1-1.6 1.5A16.5 16.5 0 0 1 3.5 5.1 1.5 1.5 0 0 1 5 3.5z"/></svg></a>
-  </div>
-</dialog>
-
 <dialog class="sheet" id="sheet-referenzauto" aria-labelledby="st-referenzauto">
   <div class="sheet-head">
     <h2 id="st-referenzauto">Referenzauto</h2>
     <button type="button" class="sheet-close" data-close aria-label="Schließen"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></button>
   </div>
-  <!-- Referenzauto in drei Schritten: Bereiche wählen, Leistungen wählen, Preis mit 20 % sehen und per WhatsApp schicken.
-       Die Leistungen und Preise liest main.js aus den anderen Fenstern, damit sie nur an einer Stelle stehen. -->
-  <form class="sheet-body ref" data-ref novalidate>
-    <div data-ref-step>
-      <p class="lead">Wir suchen Autos, die wir zeigen dürfen. Dafür sparen Sie 20 %.</p>
+  <!-- Kurz erklärt, dann weiter in den Preis-Konfigurator. Mit ?aktion=referenzauto zieht er beim Angebot 20 % ab und macht daraus eine Bewerbung. -->
+  <div class="sheet-body">
+    <p class="lead">Wir suchen Autos, die wir zeigen dürfen. Dafür sparen Sie 20 %.</p>
     <ul class="checks">
-      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>20 % auf alle Leistungen: Aufbereitung, Folie und Veredelung</li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>20 % auf alles, was Sie im Preis-Konfigurator zusammenstellen</li>
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>Dafür dürfen wir Fotos und Videos von Ihrem Auto vorher und nachher auf unserer Website und in Social Media zeigen</li>
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>Ihr Kennzeichen ist darauf nicht lesbar</li>
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>Nur wenige Plätze</li>
     </ul>
-      <p class="muted">Stellen Sie Ihren Wunsch in drei Schritten zusammen. Am Ende sehen Sie Ihren Preis mit 20 % weniger.</p>
-      <button type="button" class="btn btn-line" data-sheet="sheet-anfrage" data-interesse="referenzauto">Lieber per Formular anfragen</button>
-    </div>
-    <div data-ref-step hidden>
-      <p class="step-n">Schritt 1 von 3</p>
-      <h3 class="ref-q" tabindex="-1">Was wünschen Sie sich?</h3>
-      <p class="muted">Sie können mehrere Bereiche wählen.</p>
-      <div class="ref-kats">
-          <label class="calc-chip"><input type="checkbox" name="kat" value="aufbereitung"><span>Aufbereitung<small>Pakete und Einzelleistungen</small></span></label>
-          <label class="calc-chip"><input type="checkbox" name="kat" value="folie"><span>Folie<small>Teilfolie, Vollfolie, PPF</small></span></label>
-          <label class="calc-chip"><input type="checkbox" name="kat" value="veredelung"><span>Veredelung<small>Sternenhimmel, Ambiente und mehr</small></span></label>
-          <label class="calc-chip"><input type="checkbox" name="kat" value="eis"><span>Trockeneis<small>Preis auf Anfrage</small></span></label>
-      </div>
-    </div>
-    <div data-ref-step hidden>
-      <p class="step-n">Schritt 2 von 3</p>
-      <h3 class="ref-q" tabindex="-1">Was genau?</h3>
-      <div data-ref-items></div>
-    </div>
-    <div data-ref-step hidden>
-      <p class="step-n">Schritt 3 von 3</p>
-      <h3 class="ref-q" tabindex="-1">Ihr Preis als Referenzauto</h3>
-      <ul class="ref-sum" data-ref-sum></ul>
-      <div class="ref-total" aria-live="polite">
-        <p class="calc-label">Richtpreis inkl. MwSt.</p>
-        <p class="calc-price"><s class="num" data-ref-old></s><span class="num" data-ref-new></span></p>
-        <p class="calc-note" data-ref-note></p>
-      </div>
-      <label class="ref-auto"><span>Welches Auto fahren Sie? <small>(freiwillig)</small></span><input class="input" name="auto" autocomplete="off" placeholder="z. B. VW Golf 8"></label>
-    </div>
-  </form>
+    <p class="muted">Stellen Sie einfach Ihr Angebot im Preis-Konfigurator zusammen. Am Ende sehen Sie Ihren Preis mit 20 % weniger und bewerben sich per WhatsApp.</p>
+    <button type="button" class="btn btn-line" data-sheet="sheet-anfrage" data-interesse="referenzauto">Lieber per Formular anfragen</button>
+  </div>
   <div class="sheet-foot">
-    <button type="button" class="btn btn-line" data-ref-back hidden>Zurück</button>
-    <button type="button" class="btn btn-gold" data-ref-next>Wunsch zusammenstellen<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></button>
-    <a class="btn btn-gold" data-ref-wa href="https://wa.me/4926849572269" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 20.5l1.3-4A8.5 8.5 0 1 1 8 19.6z"/><path d="M9 9.2c0 3 2.8 5.8 5.8 5.8l1-1.6-2-1-1 1c-1-.4-1.8-1.2-2.2-2.2l1-1-1-2z"/></svg>Anfrage senden</a>
+    <a class="btn btn-gold" href="konfigurator.html?aktion=referenzauto">Angebot zusammenstellen<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></a>
     <a class="btn btn-line btn-icon" href="tel:+4926849572269" aria-label="Anrufen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3.5h3.5l1.8 4.5-2.3 1.4a11 11 0 0 0 6.6 6.6l1.4-2.3 4.5 1.8V19a1.5 1.5 0 0 1-1.6 1.5A16.5 16.5 0 0 1 3.5 5.1 1.5 1.5 0 0 1 5 3.5z"/></svg></a>
   </div>
 </dialog>
@@ -873,6 +574,6 @@ Regeln und Farben stehen in DESIGN.md.
   <figure style="margin:0"></figure>
 </dialog>
 
-<script src="main.js?v=20261217e" defer></script>
+<script src="main.js?v=20261220a" defer></script>
 </body>
 </html>

@@ -25,7 +25,7 @@ Wer `style.css` oder `main.js` ändert, zählt die Versionsnummer `?v=…` dahin
 
 ## Preise
 
-Die gültigen Preise stehen in `konfigurator.js` (Preis-Konfigurator). Die Startseite listet die Leistungen (`#leistungen`) bewusst ohne Preise auf, der Bereich „Was kostet’s“ (`#rechner`) führt in den Konfigurator. Die früheren vier Kacheln mit „ab“-Preisen sind seit 20.12.2026 weg. Ihre Fenster Aufbereitung, Folie und Veredelung stehen noch unverlinkt in `index.html`, weil das Fenster „Referenzauto“ daraus Leistungen und Preise liest.
+Die gültigen Preise stehen in `konfigurator.js` (Preis-Konfigurator). Die Startseite listet die Leistungen (`#leistungen`) bewusst ohne Preise auf, der Bereich „Was kostet’s“ (`#rechner`) führt in den Konfigurator. Referenzauto (20 %): Die Startseite führt mit `konfigurator.html?aktion=referenzauto` in den Konfigurator, dort kommen die 20 % beim Angebot dazu und es geht als Bewerbung per WhatsApp raus. Die früheren Kacheln und Fenster mit alten Paketpreisen sind seit 20.12.2026 weg.
 
 ## Nicht anfassen ohne Rücksprache mit Dominik
 

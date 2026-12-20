@@ -34,7 +34,11 @@ document.querySelectorAll('[data-sheet]').forEach((tile) => {
   });
 });
 
-// Direktlink, z. B. index.html#sheet-folie, öffnet das passende Fenster sofort
+// Alte Direktlinks auf die früheren Preisfenster führen in den Preis-Konfigurator
+const umzug = { '#sheet-aufbereitung': '', '#sheet-folie': '?bereich=folie', '#sheet-veredelung': '?bereich=interieur' }[location.hash];
+if (umzug != null) location.replace('konfigurator.html' + umzug);
+
+// Direktlink, z. B. index.html#sheet-referenzauto, öffnet das passende Fenster sofort
 const linked = location.hash.startsWith('#sheet-') ? document.getElementById(location.hash.slice(1)) : null;
 if (linked?.matches('dialog.sheet')) linked.showModal();
 
@@ -143,82 +147,6 @@ document.querySelectorAll('[data-story]').forEach((story) => {
   zeige();
 });
 
-// Preisrechner: Pakete und Preise kommen aus dem Fenster „Aufbereitung“, damit sie nur an einer Stelle gepflegt werden
-const rechner = document.querySelector('[data-calc]');
-if (rechner) {
-  const euro = (n) => 'ab ' + Math.round(n).toLocaleString('de-DE') + ' €';
-  // Pakete mit data-ohne-rechner stehen nur unter „Alle Preise“, nicht im Rechner
-  const pakete = [...document.querySelectorAll('#sheet-aufbereitung details.pkg:not([data-ohne-rechner])')].map((d) => ({
-    name: d.querySelector('.pkg-title').textContent.trim(),
-    preis: parseInt(d.querySelector('.pkg-price .accent').textContent.replace(/\D/g, ''), 10),
-    dazu: d.querySelector('.inherit')?.textContent.trim() || '',
-    inhalt: [...d.querySelectorAll('.pkg-body li')].map((li) => li.textContent.trim()),
-  })).filter((p) => p.preis && p.inhalt.length).sort((a, b) => a.preis - b.preis);
-  const liste = rechner.querySelector('[data-calc-pkgs]');
-  pakete.forEach((p, i) => {
-    const l = document.createElement('label');
-    l.className = 'calc-chip';
-    l.innerHTML = '<input type="radio" name="paket"><span></span>';
-    l.querySelector('input').value = i;
-    l.querySelector('input').checked = p.name === 'Basic';
-    // lange Namen am Handy mit Trennstrich umbrechen
-    l.querySelector('span').append(p.name.replace('Leasingrückläufer', 'Leasing­rückläufer'), Object.assign(document.createElement('small'), { textContent: euro(p.preis) }));
-    liste.append(l);
-  });
-  if (!liste.querySelector(':checked')) liste.querySelector('input').checked = true;
-  const extras = rechner.querySelector('[data-calc-extras]');
-  const preis = rechner.querySelector('[data-calc-price]');
-  const alt = rechner.querySelector('[data-calc-old]');
-  const hinweis = rechner.querySelector('[data-calc-note]');
-  const inhalt = rechner.querySelector('[data-calc-inc]');
-  const wa = rechner.querySelector('[data-calc-wa]');
-  let angezeigt = null, lauf = 0;
-  const zaehle = (ziel) => {
-    const von = angezeigt ?? ziel, t0 = performance.now(), id = ++lauf;
-    angezeigt = ziel;
-    if (ruhig || von === ziel) { preis.textContent = euro(ziel); return; }
-    const schritt = (t) => {
-      if (id !== lauf) return;
-      const x = Math.min((t - t0) / 450, 1);
-      preis.textContent = euro(von + (ziel - von) * (1 - (1 - x) ** 3));
-      if (x < 1) requestAnimationFrame(schritt);
-    };
-    requestAnimationFrame(schritt);
-  };
-  const rechne = () => {
-    const f = new FormData(rechner);
-    const p = pakete[f.get('paket')];
-    const gross = Number(f.get('groesse'));
-    const leasing = /leasing/i.test(p.name);
-    extras.hidden = !leasing;
-    const dazu = leasing ? [...rechner.querySelectorAll('[name="extra"]:checked')] : [];
-    const summe = p.preis + gross + dazu.reduce((s, e) => s + Number(e.value), 0);
-    const referenz = f.has('referenz');
-    const ende = referenz ? summe * .8 : summe;
-    alt.hidden = !referenz;
-    alt.textContent = euro(summe);
-    zaehle(ende);
-    hinweis.textContent = [
-      gross ? 'Für SUV, Van oder Bus kommen 50 bis 100 € dazu, hier mit 50 € gerechnet.' : '',
-      referenz ? 'Als Referenzauto dürfen wir Fotos und Videos von Ihrem Auto zeigen. Nur wenige Plätze.' : '',
-    ].filter(Boolean).join(' ');
-    inhalt.replaceChildren();
-    if (p.dazu) inhalt.append(Object.assign(document.createElement('p'), { textContent: p.dazu }));
-    const ul = document.createElement('ul');
-    p.inhalt.forEach((t) => ul.append(Object.assign(document.createElement('li'), { textContent: t })));
-    inhalt.append(ul);
-    const text = 'Hallo JD Brüder, ich interessiere mich für das Paket ' + p.name
-      + (gross ? ' für einen SUV, Van oder Bus' : '')
-      + (dazu.length ? ' mit ' + dazu.map((e) => e.dataset.name).join(', ') : '')
-      + (referenz ? ', gern als Referenzauto (20 %)' : '')
-      + '. Laut Preisrechner ' + euro(ende) + '. Ich schicke Ihnen gern Fotos.';
-    wa.href = 'https://wa.me/4926849572269?text=' + encodeURIComponent(text);
-  };
-  rechner.addEventListener('change', rechne);
-  rechner.addEventListener('submit', (e) => e.preventDefault());
-  rechne();
-}
-
 // Sternenhimmel: verteilt funkelnde Punkte, jeder fünfte golden
 document.querySelectorAll('[data-sky]').forEach((himmel) => {
   const zufall = (a, b) => a + Math.random() * (b - a);
@@ -229,155 +157,6 @@ document.querySelectorAll('[data-sky]').forEach((himmel) => {
     himmel.prepend(stern);
   }
 });
-
-// Referenzauto: drei Schritte, Leistungen und Preise kommen aus den Fenstern Aufbereitung, Folie und Veredelung
-const refForm = document.querySelector('[data-ref]');
-if (refForm) {
-  const fenster = refForm.closest('dialog');
-  const schritte = [...refForm.querySelectorAll('[data-ref-step]')];
-  const zurueck = fenster.querySelector('[data-ref-back]');
-  const weiter = fenster.querySelector('[data-ref-next]');
-  const waKnopf = fenster.querySelector('[data-ref-wa]');
-  const euroText = (n) => Math.round(n).toLocaleString('de-DE') + ' €';
-  const zahl = (t) => { const d = t.replace(/[^\d]/g, ''); return d ? Number(d) : null; };
-  const zeilen = (sel) => [...document.querySelectorAll(sel + ' tbody tr')].map((tr) => {
-    const th = tr.querySelector('th').cloneNode(true);
-    const klein = th.querySelector('small');
-    klein?.remove();
-    return { name: th.textContent.trim(), info: klein?.textContent.trim() || '', preis: zahl(tr.querySelector('td').textContent) };
-  });
-  const pakete = [...document.querySelectorAll('#sheet-aufbereitung details.pkg')].map((d) => ({
-    name: d.querySelector('.pkg-title').textContent.trim(), info: d.querySelector('.pkg-dur')?.textContent.trim() || '',
-    preis: zahl(d.querySelector('.pkg-price').textContent),
-  }));
-  const bereiche = {
-    aufbereitung: [
-      { titel: 'Paket', hinweis: 'eins wählen', eins: true, items: pakete, groesse: true },
-      { titel: 'Einzelleistungen', items: zeilen('#panel-einzeln') },
-    ],
-    folie: [
-      { titel: 'Teilfolie', items: zeilen('#panel-f-teil') },
-      { titel: 'Vollfolie', hinweis: 'eins wählen', eins: true, items: zeilen('#panel-f-voll') },
-      { titel: 'Lackschutzfolie (PPF)', items: zeilen('#panel-f-ppf') },
-    ],
-    veredelung: [{ titel: 'Veredelung', items: zeilen('#sheet-veredelung') }],
-    eis: [{ titel: 'Trockeneis', items: [{ name: 'Trockeneisreinigung', info: 'Wir sehen es uns an und nennen Ihnen den Preis', preis: null }] }],
-  };
-  const liste = refForm.querySelector('[data-ref-items]');
-  let gewaehlt = [];
-  const baueSchritt2 = () => {
-    const vorher = new Set([...liste.querySelectorAll(':checked')].map((i) => i.value));
-    liste.replaceChildren();
-    const kats = [...refForm.querySelectorAll('[name="kat"]:checked')].map((i) => i.value);
-    kats.forEach((k) => bereiche[k].forEach((g, gi) => {
-      const box = document.createElement('div');
-      box.className = 'ref-group';
-      const kopf = document.createElement('h4');
-      kopf.textContent = g.titel + ' ';
-      if (g.hinweis) kopf.append(Object.assign(document.createElement('small'), { textContent: '(' + g.hinweis + ')' }));
-      const ul = document.createElement('div');
-      ul.className = 'ref-list';
-      g.items.forEach((it, ii) => {
-        const id = `${k}-${gi}-${ii}`;
-        const l = document.createElement('label');
-        l.className = 'calc-chip';
-        l.innerHTML = '<input type="checkbox" name="item"><span><span><b></b><small></small></span><em></em></span>';
-        const inp = l.querySelector('input');
-        inp.value = id;
-        inp.checked = vorher.has(id);
-        if (g.eins) inp.dataset.eins = `${k}-${gi}`;
-        l.querySelector('b').textContent = it.name;
-        l.querySelector('small').textContent = it.info;
-        if (!it.info) l.querySelector('small').remove();
-        l.querySelector('em').textContent = it.preis ? 'ab ' + euroText(it.preis) : 'auf Anfrage';
-        ul.append(l);
-      });
-      box.append(kopf, ul);
-      if (g.groesse) {
-        const s = document.createElement('label');
-        s.className = 'calc-switch ref-size';
-        s.innerHTML = '<input type="checkbox" name="suv"><span>SUV, Van oder Bus <small>(+ 50 bis 100 € beim Paket)</small></span>';
-        s.querySelector('input').checked = refForm.dataset.suv === '1';
-        box.append(s);
-      }
-      liste.append(box);
-    }));
-  };
-  const lies = () => {
-    gewaehlt = [...liste.querySelectorAll('[name="item"]:checked')].map((i) => {
-      const [k, gi, ii] = i.value.split('-');
-      const g = bereiche[k][gi];
-      return { ...g.items[ii], paket: !!g.groesse };
-    });
-  };
-  const baueSchritt3 = () => {
-    lies();
-    const suv = !!liste.querySelector('[name="suv"]:checked') && gewaehlt.some((g) => g.paket);
-    const sum = refForm.querySelector('[data-ref-sum]');
-    sum.replaceChildren();
-    let summe = 0, offen = 0;
-    const zeile = (a, b) => {
-      const li = document.createElement('li');
-      li.append(Object.assign(document.createElement('span'), { textContent: a }), Object.assign(document.createElement('span'), { textContent: b }));
-      sum.append(li);
-    };
-    gewaehlt.forEach((g) => {
-      if (g.preis) summe += g.preis; else offen++;
-      zeile(g.name, g.preis ? 'ab ' + euroText(g.preis) : 'auf Anfrage');
-    });
-    if (suv) { summe += 50; zeile('Aufschlag SUV, Van oder Bus', 'ab 50 €'); }
-    const alt = refForm.querySelector('[data-ref-old]');
-    const neu = refForm.querySelector('[data-ref-new]');
-    alt.hidden = !summe;
-    alt.textContent = 'ab ' + euroText(summe);
-    neu.textContent = summe ? 'ab ' + euroText(summe * .8) : 'auf Anfrage';
-    refForm.querySelector('[data-ref-note]').textContent = (summe ? 'Mit 20 % Referenzauto-Rabatt. ' : '')
-      + (offen ? 'Leistungen „auf Anfrage“ sind nicht mitgerechnet. ' : '')
-      + 'Der genaue Preis hängt vom Zustand Ihres Autos ab. Nur wenige Plätze.';
-    refForm.dataset.summe = summe;
-    refForm.dataset.suv = suv ? '1' : '';
-    setzeWa();
-  };
-  const setzeWa = () => {
-    const summe = Number(refForm.dataset.summe || 0);
-    const auto = refForm.elements.auto.value.trim();
-    const text = 'Hallo JD Brüder, ich möchte mein Auto als Referenzauto anmelden (20 %).'
-      + (auto ? ' Mein Auto: ' + auto + (refForm.dataset.suv ? ' (SUV, Van oder Bus)' : '') + '.' : (refForm.dataset.suv ? ' Mein Auto ist ein SUV, Van oder Bus.' : ''))
-      + ' Mein Wunsch: ' + gewaehlt.map((g) => g.name + (g.preis ? ' (ab ' + euroText(g.preis) + ')' : ' (auf Anfrage)')).join(', ') + '.'
-      + (summe ? ' Laut Website zusammen ab ' + euroText(summe) + ', als Referenzauto ab ' + euroText(summe * .8) + '.' : '')
-      + ' Ist gerade ein Platz frei? Ich schicke Ihnen gern Fotos.';
-    waKnopf.href = 'https://wa.me/4926849572269?text=' + encodeURIComponent(text);
-  };
-  let at = 0;
-  const pruefe = () => {
-    weiter.disabled = (at === 1 && !refForm.querySelector('[name="kat"]:checked'))
-      || (at === 2 && !liste.querySelector('[name="item"]:checked'));
-  };
-  const zeige = (i) => {
-    if (i === 2 && at === 1) baueSchritt2();
-    if (i === 3) baueSchritt3();
-    at = i;
-    schritte.forEach((s, k) => { s.hidden = k !== i; });
-    zurueck.hidden = i === 0;
-    weiter.hidden = i === 3;
-    waKnopf.hidden = i !== 3;
-    weiter.firstChild.textContent = i === 0 ? 'Wunsch zusammenstellen' : 'Weiter';
-    refForm.scrollTop = 0;
-    if (i) schritte[i].querySelector('.ref-q')?.focus({ preventScroll: true });
-    pruefe();
-  };
-  refForm.addEventListener('change', (e) => {
-    const t = e.target;
-    if (t.dataset.eins && t.checked) liste.querySelectorAll(`[data-eins="${t.dataset.eins}"]`).forEach((o) => { if (o !== t) o.checked = false; });
-    pruefe();
-  });
-  refForm.addEventListener('input', (e) => { if (e.target.name === 'auto') setzeWa(); });
-  refForm.addEventListener('submit', (e) => e.preventDefault());
-  weiter.addEventListener('click', () => { if (!weiter.disabled) zeige(at + 1); });
-  zurueck.addEventListener('click', () => zeige(at - 1));
-  fenster.addEventListener('close', () => zeige(0));
-  zeige(0);
-}
 
 // Abschnitte sanft einblenden, wenn sie ins Bild kommen
 if (!ruhig && 'IntersectionObserver' in window) {
@@ -407,11 +186,28 @@ document.querySelectorAll('[data-gallery]').forEach((g) => g.addEventListener('c
   box.showModal();
 }));
 
-// Galerie: mit den Pfeilen weiterblättern
-document.querySelectorAll('[data-strip]').forEach((knopf) => knopf.addEventListener('click', () => {
-  const reihe = document.querySelector('.strip');
-  reihe.scrollBy({ left: knopf.dataset.strip * reihe.clientWidth * .7, behavior: ruhig ? 'auto' : 'smooth' });
-}));
+// Galerie: ein Pfeil = ein Foto weiter. Das Einrasten beim Wischen macht style.css (scroll-snap)
+const reihe = document.querySelector('.strip');
+if (reihe) {
+  const fotos = [...reihe.children];
+  document.querySelectorAll('[data-strip]').forEach((knopf) => knopf.addEventListener('click', () => {
+    const rand = fotos[0].offsetLeft, ende = reihe.scrollWidth - reihe.clientWidth, x = reihe.scrollLeft;
+    const ziele = fotos.map((f) => Math.min(f.offsetLeft - rand, ende));
+    const ziel = knopf.dataset.strip > 0 ? ziele.find((z) => z > x + 4) : ziele.findLast((z) => z < x - 4);
+    if (ziel != null) reihe.scrollTo({ left: ziel, behavior: ruhig ? 'auto' : 'smooth' });
+  }));
+  // Die nächsten Fotos schon laden, damit beim Wischen kein leeres Bild kommt (erst, wenn die Galerie in die Nähe kommt)
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([e], nah) => {
+      if (!e.isIntersecting) return;
+      nah.disconnect();
+      const vor = new IntersectionObserver((es) => es.forEach((f) => {
+        if (f.isIntersecting) { f.target.querySelector('img').loading = 'eager'; vor.unobserve(f.target); }
+      }), { root: reihe, rootMargin: '0px 200%' });
+      fotos.forEach((f) => vor.observe(f));
+    }, { rootMargin: '300px' }).observe(reihe);
+  }
+}
 
 // Runder WhatsApp-Knopf: erscheint, sobald die Knöpfe im Kopfbereich aus dem Bild sind
 const fab = document.querySelector('.fab');
