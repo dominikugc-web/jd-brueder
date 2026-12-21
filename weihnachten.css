@@ -1,0 +1,101 @@
+/* Weihnachtsaktion und Weihnachtsschmuck, für Startseite und Konfigurator.
+   Alles hängt an html.xmas (setzt weihnachten.js bis 31.12.2026). Ohne die Klasse ist die Seite wie immer.
+   Die Bilder in img/xmas sind computererzeugte Dekoration, keine Fotos aus der Werkstatt. */
+.xmas-only { display: none !important; }
+html.xmas .xmas-only { display: revert !important; }
+html.xmas .no-xmas { display: none !important; }
+html.xmas { --rot: #b3202c; }
+
+/* Knöpfe über der Überschrift */
+.promos { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+.promos .promo { margin-bottom: 0; text-align: left; }
+.promos .promo-tag { white-space: nowrap; }
+@media (max-width: 359px) { .promos .promo { gap: .45rem; padding-right: .7rem; font-size: .88rem; } .promos .promo-tag { padding: .4rem .55rem; } }
+html.xmas .promo-xmas { display: inline-flex !important; border-color: #e0525d; background: rgb(94 14 22 / .85); }
+html.xmas .promo-xmas:hover { background: #6d111b; }
+.promo-xmas .promo-tag { background: #fff; color: #8f1622; }
+.promo-xmas svg { color: #fff; }
+
+/* Große Karte am PC */
+html.xmas .hero-promo.xmas-only { display: none !important; }
+.hero-promo-alt { display: block; margin-top: .9rem; padding: 0; border: 0; background: none; color: var(--text); font: 500 .92rem/1.35 var(--sans); text-align: left; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+@media (min-width: 1100px) {
+  html.xmas .hero-promo.xmas-only { display: block !important; background: rgb(70 10 17 / .84); border-color: rgb(224 82 93 / .6); }
+  .hero .promos { display: none; }
+  .hero-promo-xmas .hero-promo-label { display: flex; align-items: center; color: #fff; }
+  .hero-promo-xmas .hero-promo-num { color: #fff; }
+}
+
+.xmas-star { width: 1em; height: 1em; color: #d9c08a; flex: none; vertical-align: -.12em; margin-right: .45em; }
+html.xmas .area-xmas.xmas-only { display: inline-block !important; }
+.area-xmas { margin-left: .4rem; padding: .15rem .55rem; border-radius: 999px; background: var(--rot); color: #fff; font: 700 .75rem/1.4 var(--sans); letter-spacing: 0; text-transform: none; vertical-align: .15em; white-space: nowrap; }
+.xmas-kicker { margin: 0 0 .5rem; color: var(--gold); font-weight: 600; font-size: .95rem; }
+.sheet-xmas .xmas-big { margin: 0; font-family: var(--serif); font-style: italic; font-size: 5.5rem; line-height: .95; color: var(--gold); }
+
+/* Weihnachtsmütze am Schriftzug */
+html.xmas .site-logo { position: relative; }
+html.xmas .site-logo::before { content: ""; position: absolute; left: -.85rem; top: -.98rem; width: 1.75rem; height: 1.34rem; rotate: -16deg; background: url(img/xmas/muetze.webp) center / contain no-repeat; pointer-events: none; }
+
+/* Tannengirlande mit Lichterkette: --gw ist die Breite einer Kachel (969 × 198). Zwei Lagen Leuchtpunkte liegen genau
+   auf den Lämpchen im Bild und werden abwechselnd sanft heller und dunkler. */
+.girlande { --gw: 540px; --gh: calc(var(--gw) * .2043); position: absolute; inset: -10px 0 auto; z-index: 2; height: var(--gh); pointer-events: none; background: url(img/xmas/girlande-m.webp) 50% 0 / var(--gw) var(--gh) repeat-x; filter: drop-shadow(0 6px 7px rgb(0 0 0 / .5)); }
+.girlande::before, .girlande::after { content: ""; position: absolute; inset: 0; background: url(img/xmas/lichter-a.webp) 50% 0 / var(--gw) var(--gh) repeat-x; }
+.girlande::after { background-image: url(img/xmas/lichter-b.webp); }
+html.xmas .hero .hero-media > .hero-pause { top: 7rem; }
+.kf-page .girlande { position: relative; inset: auto; margin-top: -10px; }
+@media (min-width: 640px) {
+  .girlande { --gw: clamp(720px, 52vw, 860px); background-image: url(img/xmas/girlande.webp); }
+  .kf-page .girlande { --gw: 720px; }
+  html.xmas .hero .hero-media > .hero-pause { top: calc(clamp(720px, 52vw, 860px) * .2043 + .5rem); }
+}
+
+@media (min-width: 1100px) { html.xmas .hero-text { padding-top: 11.5rem; } }
+@media (min-width: 1100px) { html.xmas .site-logo::before { left: -1.7rem; top: -.5rem; } }
+@media (min-width: 1100px) { html.xmas .kf-page .site-logo::before { left: -.85rem; top: -.98rem; } }
+
+/* Echter Schnee auf Karten, jede zweite Karte gespiegelt */
+html.xmas .hero-promo-xmas::before, html.xmas .area::before {
+  content: ""; position: absolute; left: -7px; right: -7px; top: -1.05rem; aspect-ratio: 900 / 162; background: url(img/xmas/schnee.webp) 0 0 / 100% 100% no-repeat; pointer-events: none;
+}
+html.xmas .area:nth-child(even)::before { scale: -1 1; }
+/* breite Karten in einer Spalte (Tablet): Schnee als Kachel, sonst würde er zu hoch */
+@media (min-width: 520px) and (max-width: 899px) { html.xmas .area::before { left: -1px; right: -1px; aspect-ratio: auto; height: 73px; border-radius: 16px 16px 0 0 / 22px 22px 0 0; background: url(img/xmas/schneekante.webp) 0 0 / 360px 73px repeat-x; } }
+html.xmas .area { position: relative; padding-top: 3.2rem; }
+html.xmas .areas { row-gap: 2.2rem; margin-top: 2.8rem; }
+html.xmas .hero-promo-xmas { padding-top: 3rem; }
+
+/* Gutscheine als Geschenk: Samtband und Schleife */
+html.xmas .voucher { position: relative; padding-top: 2.5rem; border-top-color: transparent; }
+html.xmas .vouchers { margin-top: 2.6rem; }
+html.xmas .voucher::after { content: ""; position: absolute; inset: -1px -1px auto; height: 9px; border-radius: 12px 12px 0 0; background: linear-gradient(#8c1420, #5a0a13 60%, #3d060c); }
+html.xmas .voucher::before { content: ""; position: absolute; z-index: 1; left: 50%; top: -1.5rem; width: clamp(3.9rem, 60%, 6rem); aspect-ratio: 240 / 214; translate: -50% 0; background: url(img/xmas/schleife.webp) center / contain no-repeat; filter: drop-shadow(0 3px 4px rgb(0 0 0 / .55)); }
+@media (min-width: 640px) { html.xmas .voucher { padding-top: 4.2rem; } }
+
+/* Gruß: unscharfe, leuchtende Christbäume hinter einer verschneiten Kante */
+.xmas-gruss { --kw: clamp(620px, 72vw, 1158px); position: relative; overflow: hidden; padding: 1.8rem 1rem 0; text-align: center; }
+.xmas-gruss p { position: relative; z-index: 2; max-width: none; margin: 0; }
+.xmas-gruss-gross { font-family: var(--serif); font-style: italic; font-size: clamp(2.3rem, 6vw, 4rem); line-height: 1.1; color: var(--gold); }
+.xmas-gruss-klein { color: var(--text); text-wrap: balance; margin-top: .3rem !important; }
+.xmas-wald { position: relative; height: clamp(15rem, 36vw, 36rem); margin: 0 -1rem; }
+.xmas-wald::before { content: ""; position: absolute; inset: 0 0 calc(var(--kw) * .13); background: url(img/xmas/christbaeume.webp) 50% 100% / cover no-repeat; -webkit-mask: linear-gradient(transparent, #000 38%); mask: linear-gradient(transparent, #000 38%); }
+.xmas-wald::after { content: ""; position: absolute; inset: auto 0 0; height: calc(var(--kw) * .2027); background: url(img/xmas/schneekante.webp) 50% 0 / var(--kw) auto repeat-x; }
+
+/* Schnee. Bei „Bewegung reduzieren“ entstehen keine Flocken. Der Pause-Knopf am Kopfbild hält Schnee und Lichter mit an. */
+.snow { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+.snow i { position: absolute; inset: 0 auto auto var(--x); height: 100%; width: var(--s); opacity: var(--o); animation: schnee var(--t) linear var(--d) infinite; }
+.snow i::before { content: ""; position: absolute; top: -6px; left: 0; width: var(--s); height: var(--s); border-radius: 50%; background: #fff; }
+@keyframes schnee { to { translate: var(--w) calc(100% + 6px); } }
+@media (prefers-reduced-motion: no-preference) {
+  .girlande::before { animation: lichter 3.6s ease-in-out infinite; }
+  .girlande::after { animation: lichter 3.6s ease-in-out -1.8s infinite; }
+}
+@keyframes lichter { 0%, 100% { opacity: 1; } 50% { opacity: .15; } }
+.hero:has(.hero-media > .hero-pause.is-paused) :is(.snow i, .girlande::before, .girlande::after) { animation-play-state: paused; }
+.hero:has(.hero-media > .hero-pause.is-paused) .girlande::before, .hero:has(.hero-media > .hero-pause.is-paused) .girlande::after,
+.hero:has(.hero-media > .hero-pause.is-paused) + .xmas-gruss .snow i { animation-play-state: paused; }
+
+/* Konfigurator */
+.kf-xmas { display: flex; gap: .7rem; align-items: flex-start; border-color: rgb(224 82 93 / .6); background: rgb(94 14 22 / .45); }
+.kf-stern { width: 1.15rem; height: 1.15rem; flex: none; color: #d9c08a; margin-top: .15rem; }
+.kf-area em.kf-xmas-tag { justify-self: start; margin: .35rem 0 0; padding: .15rem .5rem; border-radius: 999px; background: var(--rot); color: #fff; font-weight: 700; font-size: .75rem; }
+@media print { .girlande, .snow { display: none !important; } }

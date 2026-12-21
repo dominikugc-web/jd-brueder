@@ -26,10 +26,16 @@ const GROESSEN = [
   { name: 'SUV, Van und Bus', bsp: 'z. B. VW Tiguan, BMW X5, VW Touran', bild: 'suv' },
 ];
 
-// Einziger Rabatt. Kombi-Rabatte und Pakete gibt es nicht mehr (Wunsch von David, 20.12.2026).
+// Rabatte. Kombi-Rabatte und Pakete gibt es nicht mehr (Wunsch von David, 20.12.2026).
 const RABATT = {
   referenz: 0.20,  // Referenzauto (Aktion auf der Startseite)
 };
+// Weihnachtsaktion (Wunsch von David, 21.12.2026): 20 % auf die Aufbereitung (Innenraum und Außen). Ob sie läuft und bis wann,
+// steht in weihnachten.js. Nicht mit dem Referenzauto-Rabatt zusammengezählt: der gilt dann nur für alles andere.
+const WEIHNACHT = { satz: 0.20, bis: document.documentElement.dataset.xmasBis || '' };
+const weihnacht = document.documentElement.classList.contains('xmas');
+const xmasProzent = Math.round(WEIHNACHT.satz * 100) + ' %';
+const bisText = WEIHNACHT.bis.split('-').reverse().slice(0, 2).join('.') + '.';
 
 // Verschmutzung: Aufschlag auf den Reinigungsanteil (innen: Innenraum und Sitze, außen: die Wäsche)
 const SCHMUTZ = {
@@ -562,8 +568,10 @@ const rechnung = () => {
   WEITERE.filter((b) => mit(b.id)).forEach((b) => gruppenZeilen(b, b.name, ohne));
 
   const zwischen = pos.reduce((a, x) => a + (x.preis || 0), 0);
+  const aufb = weihnacht ? pos.filter((x) => x.abschnitt === 'Innenraum' || x.abschnitt === 'Außen').reduce((a, x) => a + (x.preis || 0), 0) : 0;
   const rabatte = [];
-  if (s.referenz && zwischen) rabatte.push({ name: 'Referenzauto-Rabatt 20 %', betrag: Math.round(zwischen * RABATT.referenz) });
+  if (aufb) rabatte.push({ name: `Weihnachtsrabatt ${xmasProzent} auf die Aufbereitung`, betrag: Math.round(aufb * WEIHNACHT.satz) });
+  if (s.referenz && zwischen - aufb) rabatte.push({ name: aufb ? 'Referenzauto-Rabatt 20 % auf den Rest' : 'Referenzauto-Rabatt 20 %', betrag: Math.round((zwischen - aufb) * RABATT.referenz) });
   const gesamt = zwischen - rabatte.reduce((a, r) => a + r.betrag, 0);
   return { pos, zwischen, rabatte, gesamt, offen: pos.filter((x) => x.preis == null).length };
 };
@@ -587,9 +595,11 @@ const kopf = (titel, text) => {
   return f;
 };
 
+const stern = '<svg class="kf-stern" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.6 6.9L22 9.3l-5.8 4.6 2 7.1L12 17l-6.2 4 2-7.1L2 9.3l7.4-.4z"/></svg>';
 const renderFahrzeug = () => {
   const f = document.createDocumentFragment();
   f.append(kopf('Was für ein Auto haben Sie?', 'Die Größe bestimmt den Aufwand. Wählen Sie, was am besten passt.'));
+  if (weihnacht) f.append(el('p', { class: 'kf-note kf-xmas' }, `${stern}<span><strong>Weihnachtsrabatt:</strong> ${xmasProzent} auf die Aufbereitung, innen und außen. Gilt für Anfragen bis ${bisText} Der Rabatt steht am Ende in Ihrem Angebot.</span>`));
   if (refAktion) f.append(el('p', { class: 'kf-note' }, '<strong>Bewerbung als Referenzauto:</strong> Stellen Sie alles zusammen, was Sie möchten. Am Ende ziehen wir 20 % ab. Dafür dürfen wir Fotos und Videos von Ihrem Auto zeigen, ohne lesbares Kennzeichen.'));
   const box = el('div', { class: 'kf-sizes', role: 'radiogroup', 'aria-label': 'Fahrzeuggröße' });
   GROESSEN.forEach((g, i) => {
@@ -613,7 +623,7 @@ const renderStart = () => {
   const ids = ['interieur', 'folie', 'ppf', ...WEITERE.map((b) => b.id).filter((id) => id === s.bereich)];
   [['aufb', { name: 'Aufbereitung', kurz: 'Innen und außen reinigen, polieren, versiegeln', icon: 'waesche' }], ...ids.map((id) => [id, BEREICHE[id]])].forEach(([v, b]) => {
     const l = el('label', { class: 'kf-area' });
-    l.innerHTML = `<input type="radio" name="bereich" value="${v}" ${s.bereich === v ? 'checked' : ''}><span>${icon(b.icon)}<b>${esc(b.name)}</b><small>${esc(b.kurz)}</small></span>`;
+    l.innerHTML = `<input type="radio" name="bereich" value="${v}" ${s.bereich === v ? 'checked' : ''}><span>${icon(b.icon)}<b>${esc(b.name)}</b><small>${esc(b.kurz)}</small>${weihnacht && v === 'aufb' ? `<em class="kf-xmas-tag num">−${xmasProzent}</em>` : ''}</span>`;
     g.append(l);
   });
   fs.append(g);
@@ -739,7 +749,8 @@ const renderAngebot = () => {
   f.append(dazu);
 
   const sw = el('label', { class: 'calc-switch kf-ref' });
-  sw.innerHTML = `<input type="checkbox" name="referenz" ${s.referenz ? 'checked' : ''}><span>Als Referenzauto bewerben und <strong>20 % sparen</strong><small>Dafür dürfen wir Fotos und Videos von Ihrem Auto zeigen, ohne lesbares Kennzeichen. Nur wenige Plätze.</small></span>`;
+  const nurAufb = weihnacht && dabei().every((id) => id === 'innen' || id === 'aussen');
+  sw.innerHTML = `<input type="checkbox" name="referenz" ${s.referenz ? 'checked' : ''}><span>Als Referenzauto bewerben${nurAufb ? '' : ' und <strong>20 % sparen</strong>'}<small>Dafür dürfen wir Fotos und Videos von Ihrem Auto zeigen, ohne lesbares Kennzeichen. Nur wenige Plätze.${weihnacht ? ' Auf die Aufbereitung gibt es bis ' + bisText + ' schon den Weihnachtsrabatt von ' + xmasProzent + '. Beide Rabatte werden nicht zusammengezählt.' : ''}</small></span>`;
   f.append(sw);
   const dr = el('div', { class: 'actions kf-print' });
   dr.innerHTML = '<button type="button" class="btn btn-line" data-drucken>Angebot drucken oder als PDF speichern</button>';
@@ -791,7 +802,7 @@ const waText = () => {
     letzter = x.abschnitt;
     return `${k}• ${x.name}: ${preisText(x.preis)}`;
   }).join('\n');
-  return (s.referenz ? 'Hallo JD Brüder, ich möchte mich mit meinem Auto als Referenzauto bewerben (20 %). Mein Angebot habe ich auf Ihrer Website zusammengestellt.\n\n'
+  return (s.referenz ? `Hallo JD Brüder, ich möchte mich mit meinem Auto als Referenzauto bewerben${weihnacht && dabei().every((id) => id === 'innen' || id === 'aussen') ? '' : ' (20 %)'}. Mein Angebot habe ich auf Ihrer Website zusammengestellt.\n\n`
     : 'Hallo JD Brüder, ich habe mir auf Ihrer Website ein Angebot zusammengestellt.\n\n')
     + `Name: ${s.name}\nAuto: ${s.auto} (${GROESSEN[s.groesse].name})` + (s.ort ? `\nOrt: ${s.ort}` : '')
     + `\n\n${zeilen}\n\n`
@@ -819,7 +830,7 @@ const fuss = () => {
   const i = liste.indexOf(jetzt);
   const n = liste.length - 1;
   balken.style.width = Math.min(100, (i / (n - 1)) * 100) + '%';
-  schrittText.textContent = jetzt === 'fertig' ? '' : `Schritt ${i + 1} von ${n}` + (refAktion && !refGesetzt ? ' · Referenzauto: 20 % am Ende' : '');
+  schrittText.textContent = jetzt === 'fertig' ? '' : `Schritt ${i + 1} von ${n}` + (refAktion && !refGesetzt ? ' · Referenzauto: 20 % am Ende' : weihnacht && (mit('innen') || mit('aussen')) ? ` · Weihnachten: −${xmasProzent} eingerechnet` : '');
   const r = rechnung();
   gesamtEl.textContent = s.groesse == null || !r.pos.length ? '–' : r.zwischen ? 'ab ' + euro(r.gesamt) : 'auf Anfrage';
   knopfZurueck.hidden = i === 0 || jetzt === 'fertig';
@@ -948,7 +959,7 @@ if (params.has('preise')) {
   html += tabelle('Sitze, je Sitz', SITZE.map((x) => [x.name, '', euroSitz(x.p), x.q]));
   html += tabelle('Verschmutzung, Aufschlag', ['innen', 'aussen'].flatMap((k) => SCHMUTZ[k].map((x, i) => [`${k === 'innen' ? 'Innen' : 'Außen'} ${i + 1} · ${x.name}`, x.text, x.faktor > 1 ? '+ ' + Math.round((x.faktor - 1) * 100) + ' %' : '–', i ? 'V' : ''])));
   html += tabelle('PPF: Aufschlag je Folienart (Lexware-Preise = Hochglanz)', [['Hochglanz', '', '–', 'L'], ['Matt', '', '+ ' + Math.round((PPF_AUFSCHLAG['pa-matt'] - 1) * 100) + ' %', 'V'], ['Eingefärbte PPF', '', '+ ' + Math.round((PPF_AUFSCHLAG['pa-farbe'] - 1) * 100) + ' %', 'V']]);
-  html += tabelle('Rabatte', [['Referenzauto', '', Math.round(RABATT.referenz * 100) + ' %', 'W']]);
+  html += tabelle('Rabatte', [['Referenzauto', '', Math.round(RABATT.referenz * 100) + ' %', 'W'], ...(weihnacht ? [['Weihnachten auf die Aufbereitung, bis ' + bisText, '', xmasProzent, 'J']] : [])]);
   form.innerHTML = html;
   fussLeiste.hidden = true;
   schrittText.textContent = '';

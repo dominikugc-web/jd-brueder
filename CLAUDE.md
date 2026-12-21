@@ -27,6 +27,8 @@ Wer `style.css` oder `main.js` ändert, zählt die Versionsnummer `?v=…` dahin
 
 Die gültigen Preise stehen in `konfigurator.js` (Preis-Konfigurator). Die Startseite listet die Leistungen (`#leistungen`) bewusst ohne Preise auf, der Bereich „Was kostet’s“ (`#rechner`) führt in den Konfigurator. Referenzauto (20 %): Die Startseite führt mit `konfigurator.html?aktion=referenzauto` in den Konfigurator, dort kommen die 20 % beim Angebot dazu und es geht als Bewerbung per WhatsApp raus. Die früheren Kacheln und Fenster mit alten Paketpreisen sind seit 20.12.2026 weg. Auch im Konfigurator gibt es keine Pakete mehr, nur noch einzeln anklickbare Leistungen, und keine Kombi-Rabatte. Kunden wählen einen Bereich und gehen nur durch diesen, weitere Bereiche kommen erst beim Angebot als Vorschlag (Wunsch von David, 20.12.2026).
 
+**Weihnachtsaktion (Wunsch von David, 21.12.2026, bis 31.12.2026):** 20 % auf die Aufbereitung (Innenraum und Außen), wird im Konfigurator von selbst abgezogen und nicht mit dem Referenzauto-Rabatt zusammengezählt. Datum und Schalter stehen in `weihnachten.js`, das Aussehen in `weihnachten.css` und `img/xmas/`, der Satz (`WEIHNACHT.satz`) in `konfigurator.js`. Nach dem 31.12. verschwindet alles mit `class="xmas-only"` von selbst. Ansehen außerhalb der Zeit: `?weihnachten` an die Adresse hängen. Die Bilder in `img/xmas/` (Girlande, Schleife, Mütze, Schnee, Christbäume) sind computererzeugte Dekoration, keine Fotos aus der Werkstatt, und werden nie als eigene Arbeit gezeigt.
+
 ## Nicht anfassen ohne Rücksprache mit Dominik
 
 - `CNAME`: verbindet die Domain mit der Seite. Löschen oder ändern nimmt www.jd-brueder.de offline.
